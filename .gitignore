@@ -1,0 +1,32 @@
+# Gradle / Android
+.gradle/
+build/
+**/build/
+local.properties
+.kotlin/
+*.iml
+.idea/
+captures/
+*.apk
+*.aab
+*.keystore
+*.jks
+keystore.properties
+# Secrets — never commit sessions, tokens, captures, credentials
+*.session.json
+session.json
+*.attempts.json
+.debank-session*
+sessions/
+captures/
+*.har
+*.pdf
+secrets/
+.env
+.env.*
+# Local scratch artifacts / agent transcripts (never commit)
+session-*.md
+Screen-*.png
+
+# OS
+.DS_Store

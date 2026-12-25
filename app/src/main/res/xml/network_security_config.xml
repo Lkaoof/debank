@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Trust for T-Bank hosts.
+
+  base-config: system CAs only, no user-installed CAs, no cleartext.
+  T-Bank's *.t-bank-app.ru hosts chain to the Russian Trusted Root CA
+  (Минцифры), which Android does not ship, so it is bundled in res/raw and
+  added ONLY for T-Bank domains (never as a global trust anchor).
+
+  The certificates are pinned by SHA-256 in CertPinsTest.
+  Expiry reminders: Russian Trusted Sub CA (2022) — 2027-03-06,
+  Russian Trusted Sub CA (2024) — 2029-07-19, Russian Trusted Root CA — 2032-02-27.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">t-bank-app.ru</domain>
+        <domain includeSubdomains="true">tbank.ru</domain>
+        <domain includeSubdomains="true">tinkoff.ru</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/russian_trusted_root_ca" />
+            <certificates src="@raw/russian_trusted_sub_ca_2024" />
+            <certificates src="@raw/russian_trusted_sub_ca" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>
