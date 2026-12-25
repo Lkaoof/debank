@@ -12,16 +12,15 @@ Native Kotlin + Jetpack Compose, no ads, no analytics, no bloat.
   payment by QR
 - **Status:** Phase 1 verified on the target device. Phase 2 (transfer by phone:
   payment journal/state machine, recipient resolution, commission quote, signed
-  `/v1/pay`, confirmation, receipt PDF open/share/save) is implemented and covered
-  by offline tests, with live PDF receipt/documents checks verified on device; live
-  transfer checks are pending. Phase 3 (QR payments: CameraX/ZXing scanner, GOST +
-  bank-resolved QR flow, legal requisites/NDS/comment and bill provider forms,
-  shared confirm/code/journal pipeline) is implemented and covered by offline
-  tests; a live QR payment completed on device (session 020). Phase 4 hardening is
-  implemented: R8/resource shrinking, minimal runtime dependencies/permissions,
-  backup/data-extraction exclusions, license notices screen, no release debug
-  logging, signed release APK (~5 MB), and tag `v0.1.0`; the full manual EMUI 12
-  release matrix still needs a connected device.
+  `/v1/pay`, confirmation, receipt PDF open/share/save) is implemented, offline
+  tested, and live-verified on device; Phase 3 (QR payments: CameraX/ZXing scanner,
+  GOST + bank-resolved QR flow, legal requisites/NDS/comment and bill provider
+  forms, shared confirm/code/journal pipeline) is implemented, offline tested, and
+  live-verified on device. Phase 4 hardening is implemented: R8/resource shrinking,
+  minimal runtime dependencies/permissions, backup/data-extraction exclusions,
+  license notices screen, no release debug logging, signed release APK (~5 MB), and
+  tag `v0.1.0`; live transfers and QR payments were manually confirmed by the user
+  on the device.
 
 ## Docs
 
