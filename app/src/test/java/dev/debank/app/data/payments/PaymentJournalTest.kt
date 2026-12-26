@@ -255,9 +255,66 @@ class PaymentJournalTest {
         assertThat(attempt.commissionMinor).isEqualTo(1_000L)
         assertThat(attempt.totalMinor).isEqualTo(101_000L)
         assertThat(attempt.lastError).isEmpty()
+        assertThat(attempt.kind).isEqualTo(PaymentAttemptKind.TRANSFER)
+        assertThat(persistedDuringCall!!.kind).isEqualTo(PaymentAttemptKind.TRANSFER)
         assertThat(h.store.latest("key-1")).isEqualTo(attempt)
         assertThat(h.journal.get("key-1")).isEqualTo(attempt)
         assertThat(h.journal.attempts.first().single()).isEqualTo(attempt)
+    }
+
+    @Test
+    fun `executeTransfer persists QR kind and preserves it through confirmation and verify`() = runTest {
+        val h = harness()
+        h.gateway.executeHandler = { _, key ->
+            AwaitingConfirmation(
+                idempotencyKey = key,
+                ticket = "ticket-1",
+                initialOperation = "pay",
+                confirmationType = "SMSBYID",
+                codeLength = 4,
+                paymentId = "pay-qr-pending",
+            )
+        }
+        h.gateway.confirmHandler = { pending, _ ->
+            PaymentCompleted(paymentId = "pay-qr-done", idempotencyKey = pending.idempotencyKey)
+        }
+
+        val awaiting = h.journal.executeTransfer(
+            h.journal.transferQuote(),
+            kind = PaymentAttemptKind.QR,
+        )
+        assertThat(awaiting.status).isEqualTo(PaymentAttemptStatus.AWAITING_CONFIRMATION)
+        assertThat(awaiting.kind).isEqualTo(PaymentAttemptKind.QR)
+        assertThat(h.store.history.first().kind).isEqualTo(PaymentAttemptKind.QR)
+        assertThat(h.store.latest(awaiting.key)!!.kind).isEqualTo(PaymentAttemptKind.QR)
+
+        val confirmed = h.journal.confirmCode(awaiting.key, "1234")
+        assertThat(confirmed.status).isEqualTo(PaymentAttemptStatus.COMPLETED)
+        assertThat(confirmed.kind).isEqualTo(PaymentAttemptKind.QR)
+        assertThat(h.store.latest(awaiting.key)!!.kind).isEqualTo(PaymentAttemptKind.QR)
+    }
+
+    @Test
+    fun `verifyStatus preserves QR kind on unknown and completed attempts`() = runTest {
+        val h = harness()
+        h.gateway.executeHandler = { _, _ ->
+            throw PaymentOutcomeUnknownException("key-1", RuntimeException("timeout"))
+        }
+
+        val unknown = h.journal.executeTransfer(
+            h.journal.transferQuote(),
+            kind = PaymentAttemptKind.QR,
+        )
+        assertThat(unknown.status).isEqualTo(PaymentAttemptStatus.UNKNOWN)
+        assertThat(unknown.kind).isEqualTo(PaymentAttemptKind.QR)
+
+        h.gateway.executeHandler = { _, key ->
+            PaymentCompleted(paymentId = "pay-qr-verified", idempotencyKey = key)
+        }
+        val verified = h.journal.verifyStatus(unknown.key)
+        assertThat(verified.status).isEqualTo(PaymentAttemptStatus.COMPLETED)
+        assertThat(verified.kind).isEqualTo(PaymentAttemptKind.QR)
+        assertThat(h.store.latest(unknown.key)!!.kind).isEqualTo(PaymentAttemptKind.QR)
     }
 
     @Test

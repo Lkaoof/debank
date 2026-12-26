@@ -7,6 +7,7 @@ import dev.debank.core.protocol.DeviceProfile
 import dev.debank.core.protocol.HttpRequest
 import dev.debank.core.transport.HttpEngine
 import dev.debank.core.transport.HttpResponse
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -158,6 +159,7 @@ internal class MockWebServerEngine(private val server: MockWebServer) : HttpEngi
 
 internal class TestBank(
     private val fixedClock: Double = TEST_NOW,
+    workDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : Closeable {
     val server = MockWebServer()
     val engine = MockWebServerEngine(server)
@@ -224,6 +226,7 @@ internal class TestBank(
             store = store,
             deviceProfile = DeviceProfile(),
             clock = { fixedClock },
+            workDispatcher = workDispatcher,
         )
     }
 

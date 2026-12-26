@@ -1,0 +1,31 @@
+<resources>
+    <!-- Login -->
+    <string name="auth_disclaimer">Неофициальный клиент. Не связан с Т-Банком.</string>
+    <string name="auth_phone_label">Телефон</string>
+    <string name="auth_phone_placeholder">+7 900 000-00-00</string>
+    <string name="auth_continue">Продолжить</string>
+    <string name="auth_otp_label">Код из СМС</string>
+    <string name="auth_totp_label">Код из приложения-аутентификатора</string>
+    <string name="auth_password_label">Пароль</string>
+    <string name="auth_pin_label">PIN-код</string>
+    <string name="auth_confirm">Подтвердить</string>
+    <string name="auth_sign_in">Войти</string>
+    <string name="auth_change_phone">Изменить номер</string>
+    <string name="auth_progress">Выполняется вход…</string>
+    <string name="auth_unsupported_title">Завершите вход в официальном приложении</string>
+    <string name="auth_unsupported_text">Этот шаг входа пока не поддерживается в debank. Завершите вход в официальном приложении банка и попробуйте снова.</string>
+    <string name="auth_unsupported_restart">Начать заново</string>
+    <string name="auth_unsupported_details">Подробнее</string>
+    <string name="auth_unsupported_hide_details">Скрыть подробности</string>
+    <string name="auth_unsupported_step">Шаг: %1$s</string>
+
+    <!-- Lock -->
+    <string name="auth_prompt_title">Вход в debank</string>
+    <string name="auth_prompt_subtitle">Подтвердите личность</string>
+    <string name="auth_lock_title">Приложение заблокировано</string>
+    <string name="auth_lock_explanation">Подтвердите личность, чтобы продолжить.</string>
+    <string name="auth_lock_action">Разблокировать</string>
+    <string name="auth_lock_failed">Не удалось подтвердить личность. Попробуйте ещё раз.</string>
+    <string name="auth_lock_lockout">Слишком много попыток. Попробуйте позже.</string>
+    <string name="auth_lock_unavailable">Не удалось запустить подтверждение личности. Попробуйте ещё раз.</string>
+</resources>

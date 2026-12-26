@@ -1,6 +1,9 @@
 package dev.debank.app.data.payments
 
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
 interface PaymentAttemptStore {
@@ -9,9 +12,14 @@ interface PaymentAttemptStore {
     suspend fun save(attempt: PaymentAttempt)
 }
 
-class RoomPaymentAttemptStore(private val dao: PaymentAttemptDao) : PaymentAttemptStore {
+class RoomPaymentAttemptStore(
+    private val dao: PaymentAttemptDao,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+) : PaymentAttemptStore {
     override fun observeAll(): Flow<List<PaymentAttempt>> =
-        dao.observeAll().map { rows -> rows.map { it.toPaymentAttempt() } }
+        dao.observeAll()
+            .map { rows -> rows.map { it.toPaymentAttempt() } }
+            .flowOn(dispatcher)
 
     override suspend fun get(key: String): PaymentAttempt? = dao.get(key)?.toPaymentAttempt()
 
@@ -42,6 +50,7 @@ internal fun PaymentAttempt.toPaymentAttemptEntity(): PaymentAttemptEntity = Pay
     pendingCodeLength = pendingCodeLength,
     confirmAttemptsUsed = confirmAttemptsUsed,
     lastError = lastError,
+    kind = kind.wire,
 )
 
 internal fun PaymentAttemptEntity.toPaymentAttempt(): PaymentAttempt = PaymentAttempt(
@@ -66,4 +75,5 @@ internal fun PaymentAttemptEntity.toPaymentAttempt(): PaymentAttempt = PaymentAt
     pendingCodeLength = pendingCodeLength,
     confirmAttemptsUsed = confirmAttemptsUsed,
     lastError = lastError,
+    kind = PaymentAttemptKind.fromWire(kind),
 )

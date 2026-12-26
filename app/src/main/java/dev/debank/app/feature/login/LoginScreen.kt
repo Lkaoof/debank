@@ -1,40 +1,57 @@
 package dev.debank.app.feature.login
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.debank.app.R
+import dev.debank.app.ui.components.ErrorBanner
+import dev.debank.app.ui.components.NoticeBanner
+import dev.debank.app.ui.components.PrimaryButton
+import dev.debank.app.ui.components.TextAction
+import dev.debank.app.ui.theme.Dimens
+import dev.debank.app.ui.theme.LocalReduceMotion
+import dev.debank.app.ui.theme.Motion
 
 @Composable
 fun LoginScreen(
@@ -72,103 +89,181 @@ private fun LoginContent(
         modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
     ) {
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .systemBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+                .safeDrawingPadding()
+                .imePadding(),
         ) {
+            val minHeight = maxHeight
+            val reduceMotion = LocalReduceMotion.current
+            val slideOffsetPx = with(LocalDensity.current) { Dimens.spaceXl.roundToPx() }
             Column(
                 modifier = Modifier
-                    .widthIn(max = 440.dp)
-                    .fillMaxWidth(),
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = minHeight)
+                    .padding(
+                        horizontal = Dimens.screenPaddingMedium,
+                        vertical = Dimens.space2xl,
+                    ),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
             ) {
-                Text(
-                    text = "debank",
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "Неофициальный клиент. Не связан с Т-Банком.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                if (notice != null) {
-                    Spacer(Modifier.height(16.dp))
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = Dimens.maxWidthAuth)
+                        .fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     Text(
-                        text = notice,
-                        modifier = Modifier.fillMaxWidth(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.height(Dimens.spaceSm))
+                    Text(
+                        text = stringResource(R.string.auth_disclaimer),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
-                }
-                Spacer(Modifier.height(32.dp))
+                    if (notice != null) {
+                        Spacer(Modifier.height(Dimens.spaceLg))
+                        NoticeBanner(
+                            message = notice,
+                            isWarning = true,
+                        )
+                    }
+                    Spacer(Modifier.height(Dimens.space3xl))
 
-                when (state.step) {
-                    LoginStep.PHONE -> PhoneStep(
-                        state = state,
-                        onPhoneChange = onPhoneChange,
-                        onStartLogin = onStartLogin,
-                    )
-
-                    LoginStep.OTP -> InputStep(
-                        state = state,
-                        label = "Код из СМС",
-                        keyboardType = KeyboardType.NumberPassword,
-                        buttonText = "Подтвердить",
-                        onInputChange = onInputChange,
-                        onSubmit = onSubmit,
-                        onBackToPhone = onBackToPhone,
-                    )
-
-                    LoginStep.TOTP -> InputStep(
-                        state = state,
-                        label = "Код из приложения-аутентификатора",
-                        keyboardType = KeyboardType.NumberPassword,
-                        buttonText = "Подтвердить",
-                        onInputChange = onInputChange,
-                        onSubmit = onSubmit,
-                        onBackToPhone = onBackToPhone,
-                    )
-
-                    LoginStep.PASSWORD -> InputStep(
-                        state = state,
-                        label = "Пароль",
-                        keyboardType = KeyboardType.Password,
-                        buttonText = "Войти",
-                        onInputChange = onInputChange,
-                        onSubmit = onSubmit,
-                        onBackToPhone = onBackToPhone,
-                    )
-
-                    LoginStep.PIN -> InputStep(
-                        state = state,
-                        label = "PIN-код",
-                        keyboardType = KeyboardType.NumberPassword,
-                        buttonText = "Подтвердить",
-                        onInputChange = onInputChange,
-                        onSubmit = onSubmit,
-                        onBackToPhone = onBackToPhone,
-                    )
-
-                    LoginStep.PROGRESS -> ProgressStep()
-
-                    LoginStep.UNSUPPORTED -> UnsupportedStep(
-                        state = state,
-                        onRestart = onRestart,
-                    )
+                    if (reduceMotion) {
+                        LoginStepContent(
+                            step = state.step,
+                            state = state,
+                            onPhoneChange = onPhoneChange,
+                            onStartLogin = onStartLogin,
+                            onInputChange = onInputChange,
+                            onSubmit = onSubmit,
+                            onBackToPhone = onBackToPhone,
+                            onRestart = onRestart,
+                        )
+                    } else {
+                        AnimatedContent(
+                            targetState = state.step,
+                            transitionSpec = {
+                                val enter = slideInHorizontally(
+                                    animationSpec = tween(
+                                        durationMillis = Motion.MediumMs,
+                                        easing = Motion.enterEasing,
+                                    ),
+                                ) { width ->
+                                    minOf(slideOffsetPx, width)
+                                } + fadeIn(
+                                    animationSpec = tween(
+                                        durationMillis = Motion.MediumMs,
+                                        easing = Motion.enterEasing,
+                                    ),
+                                )
+                                val exit = slideOutHorizontally(
+                                    animationSpec = tween(
+                                        durationMillis = Motion.MediumMs,
+                                        easing = Motion.exitEasing,
+                                    ),
+                                ) { width ->
+                                    -minOf(slideOffsetPx, width)
+                                } + fadeOut(
+                                    animationSpec = tween(
+                                        durationMillis = Motion.ShortMs,
+                                        easing = Motion.exitEasing,
+                                    ),
+                                )
+                                enter togetherWith exit
+                            },
+                            label = "login-step",
+                        ) { step ->
+                            LoginStepContent(
+                                step = step,
+                                state = state,
+                                onPhoneChange = onPhoneChange,
+                                onStartLogin = onStartLogin,
+                                onInputChange = onInputChange,
+                                onSubmit = onSubmit,
+                                onBackToPhone = onBackToPhone,
+                                onRestart = onRestart,
+                            )
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LoginStepContent(
+    step: LoginStep,
+    state: LoginUiState,
+    onPhoneChange: (String) -> Unit,
+    onStartLogin: () -> Unit,
+    onInputChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+    onBackToPhone: () -> Unit,
+    onRestart: () -> Unit,
+) {
+    when (step) {
+        LoginStep.PHONE -> PhoneStep(
+            state = state,
+            onPhoneChange = onPhoneChange,
+            onStartLogin = onStartLogin,
+        )
+
+        LoginStep.OTP -> InputStep(
+            state = state,
+            label = stringResource(R.string.auth_otp_label),
+            keyboardType = KeyboardType.NumberPassword,
+            buttonText = stringResource(R.string.auth_confirm),
+            onInputChange = onInputChange,
+            onSubmit = onSubmit,
+            onBackToPhone = onBackToPhone,
+        )
+
+        LoginStep.TOTP -> InputStep(
+            state = state,
+            label = stringResource(R.string.auth_totp_label),
+            keyboardType = KeyboardType.NumberPassword,
+            buttonText = stringResource(R.string.auth_confirm),
+            onInputChange = onInputChange,
+            onSubmit = onSubmit,
+            onBackToPhone = onBackToPhone,
+        )
+
+        LoginStep.PASSWORD -> InputStep(
+            state = state,
+            label = stringResource(R.string.auth_password_label),
+            keyboardType = KeyboardType.Password,
+            buttonText = stringResource(R.string.auth_sign_in),
+            onInputChange = onInputChange,
+            onSubmit = onSubmit,
+            onBackToPhone = onBackToPhone,
+        )
+
+        LoginStep.PIN -> InputStep(
+            state = state,
+            label = stringResource(R.string.auth_pin_label),
+            keyboardType = KeyboardType.NumberPassword,
+            buttonText = stringResource(R.string.auth_confirm),
+            onInputChange = onInputChange,
+            onSubmit = onSubmit,
+            onBackToPhone = onBackToPhone,
+        )
+
+        LoginStep.PROGRESS -> ProgressStep()
+
+        LoginStep.UNSUPPORTED -> UnsupportedStep(
+            state = state,
+            onRestart = onRestart,
+        )
     }
 }
 
@@ -183,8 +278,8 @@ private fun PhoneStep(
         onValueChange = onPhoneChange,
         modifier = Modifier.fillMaxWidth(),
         enabled = !state.loading,
-        label = { Text("Телефон") },
-        placeholder = { Text("+7 900 000-00-00") },
+        label = { Text(stringResource(R.string.auth_phone_label)) },
+        placeholder = { Text(stringResource(R.string.auth_phone_placeholder)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.Phone,
@@ -194,10 +289,10 @@ private fun PhoneStep(
             onDone = { if (!state.loading && state.phone.isNotBlank()) onStartLogin() },
         ),
     )
-    ErrorText(state.error)
-    Spacer(Modifier.height(16.dp))
+    StepError(state.error)
+    Spacer(Modifier.height(Dimens.spaceLg))
     PrimaryButton(
-        text = "Продолжить",
+        text = stringResource(R.string.auth_continue),
         loading = state.loading,
         enabled = !state.loading && state.phone.isNotBlank(),
         onClick = onStartLogin,
@@ -231,32 +326,48 @@ private fun InputStep(
             onDone = { if (!state.loading && state.input.isNotBlank()) onSubmit() },
         ),
     )
-    ErrorText(state.error)
-    Spacer(Modifier.height(16.dp))
+    StepError(state.error)
+    Spacer(Modifier.height(Dimens.spaceLg))
     PrimaryButton(
         text = buttonText,
         loading = state.loading,
         enabled = !state.loading && state.input.isNotBlank(),
         onClick = onSubmit,
     )
-    Spacer(Modifier.height(8.dp))
-    TextButton(
+    Spacer(Modifier.height(Dimens.spaceSm))
+    TextAction(
+        text = stringResource(R.string.auth_change_phone),
         onClick = onBackToPhone,
         enabled = !state.loading,
-    ) {
-        Text("Изменить номер")
-    }
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun StepError(error: String?) {
+    if (error == null) return
+    Spacer(Modifier.height(Dimens.spaceSm))
+    ErrorBanner(
+        message = error,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
 private fun ProgressStep() {
-    CircularProgressIndicator(modifier = Modifier.size(40.dp))
-    Spacer(Modifier.height(16.dp))
-    Text(
-        text = "Выполняется вход…",
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        CircularProgressIndicator(modifier = Modifier.size(Dimens.iconSizeLarge))
+        Spacer(Modifier.height(Dimens.spaceLg))
+        Text(
+            text = stringResource(R.string.auth_progress),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
 }
 
 @Composable
@@ -264,70 +375,63 @@ private fun UnsupportedStep(
     state: LoginUiState,
     onRestart: () -> Unit,
 ) {
-    Text(
-        text = state.error ?: "Этот шаг входа не поддерживается.",
+    var showDetails by rememberSaveable { mutableStateOf(false) }
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.error,
-        textAlign = TextAlign.Center,
-    )
-    if (state.unsupportedStep != null) {
-        Spacer(Modifier.height(8.dp))
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Text(
-            text = "Шаг: ${state.unsupportedStep}",
-            style = MaterialTheme.typography.bodySmall,
+            text = stringResource(R.string.auth_unsupported_title),
+            modifier = Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(Dimens.spaceSm))
+        Text(
+            text = stringResource(R.string.auth_unsupported_text),
+            modifier = Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-    }
-    Spacer(Modifier.height(24.dp))
-    PrimaryButton(
-        text = "Начать заново",
-        loading = false,
-        enabled = true,
-        onClick = onRestart,
-    )
-}
-
-@Composable
-private fun ErrorText(error: String?) {
-    if (error == null) return
-    Spacer(Modifier.height(8.dp))
-    Text(
-        text = error,
-        modifier = Modifier.fillMaxWidth(),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.error,
-    )
-}
-
-@Composable
-private fun PrimaryButton(
-    text: String,
-    loading: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(52.dp),
-        enabled = enabled,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            if (loading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    color = LocalContentColor.current,
-                    strokeWidth = 2.dp,
-                )
-                Spacer(Modifier.size(8.dp))
-            }
-            Text(text)
+        if (state.error != null) {
+            Spacer(Modifier.height(Dimens.spaceMd))
+            ErrorBanner(
+                message = state.error,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
+        val unsupportedStep = state.unsupportedStep
+        if (unsupportedStep != null) {
+            Spacer(Modifier.height(Dimens.spaceSm))
+            TextAction(
+                text = stringResource(
+                    if (showDetails) {
+                        R.string.auth_unsupported_hide_details
+                    } else {
+                        R.string.auth_unsupported_details
+                    },
+                ),
+                onClick = { showDetails = !showDetails },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (showDetails) {
+                Spacer(Modifier.height(Dimens.spaceXs))
+                Text(
+                    text = stringResource(R.string.auth_unsupported_step, unsupportedStep),
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontFamily = FontFamily.Monospace,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        Spacer(Modifier.height(Dimens.spaceXl))
+        PrimaryButton(
+            text = stringResource(R.string.auth_unsupported_restart),
+            onClick = onRestart,
+        )
     }
 }

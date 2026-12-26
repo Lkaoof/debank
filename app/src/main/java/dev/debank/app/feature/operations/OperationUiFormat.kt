@@ -1,5 +1,6 @@
 package dev.debank.app.feature.operations
 
+import androidx.compose.runtime.Immutable
 import dev.debank.app.data.OperationView
 import dev.debank.app.util.MoneyFormat
 import java.time.Instant
@@ -12,6 +13,7 @@ private val MOSCOW_ZONE: ZoneId = ZoneId.of("Europe/Moscow")
 private val TIME_ONLY_FORMATTER: DateTimeFormatter =
     DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
 
+@Immutable
 data class OperationDayGroup(
     val dayEpoch: Long?,
     val header: String,

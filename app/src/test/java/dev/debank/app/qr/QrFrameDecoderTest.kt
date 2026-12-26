@@ -152,4 +152,66 @@ class QrFrameDecoderTest {
         assertThat(QrFrameDecoder.decodeLuma(stripes, size, size, size, 0)).isNull()
         assertThat(QrFrameDecoder.decodeLuma(stripes, size, size, size, 90)).isNull()
     }
+
+    @Test
+    fun `reuses one decoder instance across frames rotations and sizes`() {
+        val decoder = QrLumaDecoder()
+        val upright = uprightLuma()
+        val cases = listOf(
+            Triple(0, upright, paddedWidth to paddedHeight),
+            Triple(90, rotateCw270(upright, paddedWidth, paddedHeight), paddedHeight to paddedWidth),
+            Triple(180, rotate180(upright, paddedWidth, paddedHeight), paddedWidth to paddedHeight),
+            Triple(270, rotateCw90(upright, paddedWidth, paddedHeight), paddedHeight to paddedWidth),
+        )
+        repeat(2) {
+            for ((rotation, plane, dims) in cases) {
+                val width = dims.first
+                val height = dims.second
+                val (packed, stride) = withStride(plane, width, height, rowStrideSlack)
+                assertThat(
+                    decoder.decodeLuma(packed, width, height, stride, rotation),
+                ).isEqualTo(payload)
+            }
+        }
+
+        // A smaller non-QR frame reuses the scratch buffer and invalidates the cached source.
+        val smallSize = 120
+        val stripes = ByteArray(smallSize * smallSize) { index ->
+            if ((index / smallSize) % 4 < 2) 0.toByte() else 255.toByte()
+        }
+        assertThat(decoder.decodeLuma(stripes, smallSize, smallSize, smallSize, 0)).isNull()
+
+        val rotated = rotateCw90(upright, paddedWidth, paddedHeight)
+        val (packed, stride) = withStride(rotated, paddedHeight, paddedWidth, rowStrideSlack)
+        assertThat(
+            decoder.decodeLuma(packed, paddedHeight, paddedWidth, stride, 270),
+        ).isEqualTo(payload)
+    }
+
+    @Test
+    fun `defers try harder until configured consecutive misses`() {
+        val decoder = QrLumaDecoder(harderEveryMisses = 3)
+        val size = 120
+        val stripes = ByteArray(size * size) { index ->
+            if ((index / size) % 4 < 2) 0.toByte() else 255.toByte()
+        }
+        assertThat(decoder.harderAttempts).isEqualTo(0)
+        for (attempt in 1..5) {
+            assertThat(decoder.decodeLuma(stripes, size, size, size, 0)).isNull()
+            assertThat(decoder.harderAttempts).isEqualTo(attempt / 3)
+        }
+
+        val (packed, stride) = withStride(uprightLuma(), paddedWidth, paddedHeight, rowStrideSlack)
+        assertThat(
+            decoder.decodeLuma(packed, paddedWidth, paddedHeight, stride, 0),
+        ).isEqualTo(payload)
+        assertThat(decoder.harderAttempts).isEqualTo(1)
+
+        // A successful normal decode resets the miss counter.
+        assertThat(decoder.decodeLuma(stripes, size, size, size, 0)).isNull()
+        assertThat(decoder.decodeLuma(stripes, size, size, size, 90)).isNull()
+        assertThat(decoder.harderAttempts).isEqualTo(1)
+        assertThat(decoder.decodeLuma(stripes, size, size, size, 180)).isNull()
+        assertThat(decoder.harderAttempts).isEqualTo(2)
+    }
 }

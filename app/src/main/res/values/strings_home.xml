@@ -1,0 +1,49 @@
+<resources>
+    <!-- Home screen -->
+    <string name="home_balance_title">Общий баланс</string>
+    <string name="home_balance_hero_title">Баланс</string>
+    <string name="home_balance_no_visible_accounts">Нет видимых счетов</string>
+    <string name="home_cd_show_amounts">Показать суммы</string>
+    <string name="home_cd_hide_amounts">Скрыть суммы</string>
+    <string name="home_cd_show_balance">Показать баланс</string>
+    <string name="home_cd_hide_balance">Скрыть баланс</string>
+    <string name="home_cd_show_account_balance">Показать баланс счёта: %1$s</string>
+    <string name="home_cd_hide_account_balance">Скрыть баланс счёта: %1$s</string>
+    <string name="home_action_transfer">Перевести</string>
+    <string name="home_action_qr">Оплатить по QR</string>
+    <string name="home_payments_entry">Платежи и чеки</string>
+
+    <string name="home_accounts_title">Счета</string>
+    <string name="home_accounts_empty_title">Счетов пока нет</string>
+    <string name="home_accounts_empty_action">Обновить</string>
+    <string name="home_accounts_all_hidden_title">Все счета скрыты</string>
+    <string name="home_accounts_all_hidden_text">Скрытые счета не показываются на главном экране и не входят в общий баланс.</string>
+    <string name="home_accounts_all_hidden_action">Настроить счета</string>
+    <string name="home_account_name_fallback">Счёт</string>
+    <string name="home_account_collapse_cd">Свернуть счёт: %1$s</string>
+    <string name="home_account_expand_cd">Развернуть счёт: %1$s</string>
+    <string name="home_credit_limit">Кредитный лимит</string>
+    <string name="home_debt">Задолженность</string>
+    <string name="home_card_fallback">Карта</string>
+    <string name="home_card_virtual">виртуальная</string>
+
+    <string name="home_recent_title">Последние операции</string>
+    <string name="home_recent_action_all">Все операции</string>
+    <string name="home_recent_empty">Операций пока нет</string>
+    <string name="home_operation_no_description">Без описания</string>
+
+    <string name="home_updated">Обновлено: %1$s</string>
+
+    <string name="home_all_hidden_title">Все разделы скрыты</string>
+    <string name="home_all_hidden_action">Настроить главный экран</string>
+
+    <string name="home_pending_title">Есть незавершённый платёж</string>
+    <string name="home_pending_resume">Продолжить</string>
+    <string name="home_pending_recipient_fallback">Получатель</string>
+    <string name="home_pending_status_awaiting">Ожидает подтверждения</string>
+    <string name="home_pending_status_executing">Идёт подтверждение</string>
+    <string name="home_pending_status_unknown">Статус неизвестен</string>
+    <string name="home_pending_hint_awaiting">Ожидает ввода кода подтверждения.</string>
+    <string name="home_pending_hint_executing">Платёж выполняется. Не создавайте новый платёж — сначала проверьте статус.</string>
+    <string name="home_pending_hint_unknown">Не создавайте новый платёж — сначала проверьте статус.</string>
+</resources>

@@ -1,66 +1,79 @@
+<p align="center">
+  <img src="" width="96" alt="debank logo" />
+</p>
+
 # debank
 
 Unofficial, lightweight Android client for T-Bank (Т-Банк) for personal use.
-Native Kotlin + Jetpack Compose, no ads, no analytics, no bloat.
+Native Kotlin + Jetpack Compose, no ads, no analytics, no telemetry, no bloat.
 
-> Not affiliated with, endorsed by, or sponsored by T-Bank. Uses an undocumented
-> mobile API that can change at any time. See `README.md` for the risk
-> model and the roadmap.
+> **Disclaimer.** This project is not affiliated with, endorsed by, or sponsored
+> by T-Bank (АО «Т-Банк»). It speaks to an undocumented mobile API that can change
+> or break at any time. Using an unofficial client carries a non-zero risk of
+> account restrictions or extra verification requests. Use it only with your own
+> account, at your own risk, and under the terms of the MIT license (no warranty).
+> No T-Bank trademarks, logos, or app assets are included.
 
-- **Target device:** Android 10 (API 29), Huawei EMUI 12, GMS available
-- **MVP:** cards, balance, operation history, payment receipts, transfer by phone,
-  payment by QR
-- **Status:** Phase 1 verified on the target device. Phase 2 (transfer by phone:
-  payment journal/state machine, recipient resolution, commission quote, signed
-  `/v1/pay`, confirmation, receipt PDF open/share/save) is implemented, offline
-  tested, and live-verified on device; Phase 3 (QR payments: CameraX/ZXing scanner,
-  GOST + bank-resolved QR flow, legal requisites/NDS/comment and bill provider
-  forms, shared confirm/code/journal pipeline) is implemented, offline tested, and
-  live-verified on device. Phase 4 hardening is implemented: R8/resource shrinking,
-  minimal runtime dependencies/permissions, backup/data-extraction exclusions,
-  license notices screen, no release debug logging, signed release APK (~5 MB), and
-  tag `v0.1.0`; live transfers and QR payments were manually confirmed by the user
-  on the device.
+## Features
+
+- **Cards and accounts** — total balance, accounts, attached cards, offline cache
+- **Operations** — history for 7/30/90 days, search, day groups, operation detail
+- **Receipts** — PDF payment receipts: open, share, save
+- **Transfers by phone** — T-Bank / SBP recipient resolution, bank picker when
+  ambiguous, commission quote, confirmation sheet, SMS/PIN confirmation, persisted
+  payment journal with unknown-outcome reconciliation
+- **QR payments** — CameraX + ZXing scanner with manual paste fallback, GOST
+  `ST0001…` legal-transfer form and bill provider forms (resolve-first; unknown QR
+  is rejected without a payment request)
+- **Security** — Android Keystore-encrypted session (AES-256-GCM, StrongBox
+  preferred with TEE/software fallback), optional biometric/device-PIN app lock,
+  `FLAG_SECURE`, backups/device transfer disabled, strict TLS with pinned RU CA
+  certificates scoped to T-Bank hosts, no debug logging in release builds
+- **Interface** — Russian Material 3 UI, light/dark/system theme, interface
+  customization (tabs, sections, quick actions, account order/visibility, large
+  balance focus, card/account styles), privacy masking
+- **CLI** — JVM protocol tool for login, accounts, operations, receipts,
+  phone transfers, QR payments and `pay-retry`
+
+## Status
+
+MVP is implemented: cards/balance, operations, PDF receipts, transfer by phone, and
+GOST QR payments. Phase 4 release hardening and the UI/UX design pass (D1–D3) are
+implemented and covered by unit/build verification. The final manual device
+checklist (D4) remains pending. See [`README.md`](README.md) for the
+protocol notes, risk model, roadmap, and runbooks.
 
 ## Docs
 
-- [`README.md`](README.md) — main technical document and roadmap
-- [`.sessions/`](.sessions/) — short progress notes (read `README.md` there)
+- [`README.md`](README.md) — technical document: protocol, architecture, roadmap, testing, runbooks
+- [`design guidelines`](design guidelines) — UI/UX standards, customization, motion, icon
+- [`README.md`](README.md) — performance plan and measurements
+- [`SECURITY.md`](SECURITY.md) — vulnerability reporting and secret-handling rules
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — build/test rules and contribution guidelines
+- [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) — reference projects and dependency licenses
 
 ## Build
 
+Requirements: JDK 17 and an Android SDK with platform `android-37.2`, build-tools
+`37.0.0`, and platform-tools. Set `JAVA_HOME` and `ANDROID_HOME` (or create an
+untracked `local.properties` with `sdk.dir=...`).
+
 ```sh
 ./gradlew --no-daemon :core:test :cli:test :app:testDebugUnitTest :app:assembleDebug
 ```
 
-Requires JDK 17 and Android SDK at `ANDROID_HOME` (see `README.md` §11 Toolchain).
-
-## Android app (Phase 1–4)
+Install the debug APK on a device:
 
 ```sh
-export JAVA_HOME=~/Tools/jdk
-export ANDROID_HOME=~/Tools/android-sdk
-./gradlew --no-daemon :core:test :cli:test :app:testDebugUnitTest :app:assembleDebug
-./gradlew --no-daemon :app:assembleRelease   # signed via untracked keystore.properties
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The app stores the session encrypted (Android Keystore AES-256-GCM, StrongBox
-preferred with TEE/software fallback), caches accounts/cards/operations in Room,
-and supports optional biometric/device-PIN app lock (on cold start and after 60 s
-in background). Phase 2 adds transfers by phone (recipient resolution + bank
-picker, commission quote, confirm sheet, SMS/PIN confirmation, persisted payment
-journal with unknown-outcome reconciliation) and cached PDF receipts
-(open/share/save). Phase 3 adds "Оплата по QR": CameraX/ZXing scanner with manual
-paste fallback, QR resolve-first flow, legal-transfer form (required comment, NDS
-322/323, automatic `bank_info` fill) and bill provider forms, using the same
-commission/confirm/code/payment-journal pipeline. Phase 4 adds release hardening:
-R8 minification + resource shrinking, a License notices screen (Settings → About),
-backup/device-transfer exclusion, minimal permissions, `FLAG_SECURE` globally, and
-no debug logging in release builds. Reference article extract:
-``.
+Release builds use R8 minification and resource shrinking. Signing is configured
+through an untracked `keystore.properties` at the repo root with `storeFile`,
+`storePassword`, `keyAlias`, and `keyPassword` — never commit a keystore or these
+credentials.
 
-## CLI (Phase 0)
+## CLI
 
 ```sh
 ./gradlew --no-daemon :cli:installDist
@@ -75,3 +88,13 @@ never auto-retry: after an unknown outcome use `pay-retry --key KEY --yes`.
 QR commands: `qr-resolve --qr-file FILE` (or `--qr TEXT`) and `pay-qr` follow the
 same resolve-first/unsupported rules as the app (`ST0001…` GOST or bank-resolved
 bill QR; unknown QR is rejected without a payment request).
+
+## Security
+
+Never share session files, cookies, tokens, SMS/TOTP/PIN codes, phone numbers, or
+real card/account data in issues, logs, commits, or screenshots. Logout is
+local-only; server-side token revocation is not verified. See [`SECURITY.md`](SECURITY.md).
+
+## License
+
+[MIT](LICENSE) © 2026 Lkaoof

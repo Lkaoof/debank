@@ -2,6 +2,7 @@ package dev.debank.app.security
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import dev.debank.core.auth.SessionState
 import dev.debank.core.auth.SessionStore
@@ -12,6 +13,8 @@ import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.KeyStore
+import javax.crypto.AEADBadTagException
+import javax.crypto.BadPaddingException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -32,6 +35,9 @@ class KeystoreSessionStore(private val context: Context) : SessionStore {
     private val tempFile: File = File(dir, "$FILE_NAME.tmp")
     private val mutex = Mutex()
 
+    @Volatile
+    private var cachedKey: SecretKey? = null
+
     override suspend fun load(): SessionState? = mutex.withLock {
         withContext(Dispatchers.IO) {
             try {
@@ -44,7 +50,12 @@ class KeystoreSessionStore(private val context: Context) : SessionStore {
                 SessionState.fromStorageJson(String(plaintext, Charsets.UTF_8))
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                if (!isInvalidStoredSession(e)) {
+                    // Transient Keystore/provider/file errors must not destroy the device
+                    // identity or force a fresh login on the next launch.
+                    throw e
+                }
                 deleteQuietly(file)
                 deleteQuietly(tempFile)
                 deleteAliasQuietly()
@@ -52,6 +63,13 @@ class KeystoreSessionStore(private val context: Context) : SessionStore {
             }
         }
     }
+
+    private fun isInvalidStoredSession(error: Exception): Boolean =
+        error is IllegalArgumentException ||
+            error is AEADBadTagException ||
+            error is BadPaddingException ||
+            error is KeyPermanentlyInvalidatedException ||
+            error is MissingSessionKeyException
 
     override suspend fun save(state: SessionState) {
         mutex.withLock {
@@ -113,26 +131,39 @@ class KeystoreSessionStore(private val context: Context) : SessionStore {
         }
         val iv = bytes.copyOfRange(MAGIC.size, MAGIC.size + IV_SIZE)
         val ciphertext = bytes.copyOfRange(MAGIC.size + IV_SIZE, bytes.size)
-        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        val key = keyStore.getKey(ALIAS, null) as? SecretKey
-            ?: throw IllegalStateException("session key is missing")
+        val key = getKeyForDecrypt()
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, iv))
         cipher.updateAAD(AAD)
         return cipher.doFinal(ciphertext)
     }
 
+    private fun getKeyForDecrypt(): SecretKey {
+        cachedKey?.let { return it }
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        val key = keyStore.getKey(ALIAS, null) as? SecretKey
+            ?: throw MissingSessionKeyException()
+        cachedKey = key
+        return key
+    }
+
     private fun getOrCreateKey(): SecretKey {
+        cachedKey?.let { return it }
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         val existing = keyStore.getKey(ALIAS, null) as? SecretKey
-        if (existing != null) return existing
+        if (existing != null) {
+            cachedKey = existing
+            return existing
+        }
         // Prefer StrongBox when the device has it (API 28+); EMUI/TEE-only devices
         // reject the request, so fall back to the normal Android Keystore.
-        return try {
+        val created = try {
             generateKey(strongBox = true)
         } catch (_: Exception) {
             generateKey(strongBox = false)
         }
+        cachedKey = created
+        return created
     }
 
     private fun generateKey(strongBox: Boolean): SecretKey {
@@ -180,6 +211,7 @@ class KeystoreSessionStore(private val context: Context) : SessionStore {
     }
 
     private fun deleteAliasQuietly() {
+        cachedKey = null
         try {
             val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
             if (keyStore.containsAlias(ALIAS)) {
@@ -210,4 +242,6 @@ class KeystoreSessionStore(private val context: Context) : SessionStore {
         val MAGIC = byteArrayOf('D'.code.toByte(), 'B'.code.toByte(), 'K'.code.toByte(), '1'.code.toByte())
         val AAD = "debank.session.v1".toByteArray(Charsets.UTF_8)
     }
+
+    private class MissingSessionKeyException : Exception("session key is missing")
 }

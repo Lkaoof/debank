@@ -86,6 +86,11 @@ class ErrorMessagesTest {
             .isEqualTo("Банк вернул ответ не в формате PDF (пустой ответ).")
         assertThat(
             ErrorMessages.userMessage(
+                dev.debank.app.data.documents.PdfTooLargeException(40L, 32L),
+            ),
+        ).isEqualTo("PDF слишком большой для загрузки на устройстве.")
+        assertThat(
+            ErrorMessages.userMessage(
                 UnexpectedResponseException("/v1/x", "invalid base64 (HTTP 200, text/plain, text)"),
             ),
         ).isEqualTo(

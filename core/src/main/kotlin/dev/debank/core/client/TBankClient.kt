@@ -10,6 +10,8 @@ import dev.debank.core.auth.SessionManager
 import dev.debank.core.auth.SessionStore
 import dev.debank.core.protocol.DeviceProfile
 import dev.debank.core.transport.HttpEngine
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 
 class TBankClient(
     val transport: HttpEngine,
@@ -17,9 +19,10 @@ class TBankClient(
     val deviceProfile: DeviceProfile = DeviceProfile(),
     clock: () -> Double = { System.currentTimeMillis() / 1000.0 },
     qrResolveDiagnostics: (String) -> Unit = {},
+    workDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : AutoCloseable {
     val sessions: SessionManager = SessionManager(transport, store, clock)
-    private val caller: ApiCaller = ApiCaller(transport, sessions)
+    private val caller: ApiCaller = ApiCaller(transport, sessions, workDispatcher)
 
     val accounts: AccountsApi = AccountsApi(caller)
     val operations: OperationsApi = OperationsApi(caller)

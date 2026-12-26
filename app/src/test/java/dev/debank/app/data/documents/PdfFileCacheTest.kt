@@ -3,7 +3,11 @@ package dev.debank.app.data.documents
 import com.google.common.truth.Truth.assertThat
 import dev.debank.core.errors.InvalidPdfException
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
@@ -62,5 +66,88 @@ class PdfFileCacheTest {
             }
             assertThat(error).hasMessageThat().isEqualTo("invalid pdf key")
         }
+    }
+
+    @Test
+    fun `concurrent requests for same key share one fetch`() = runTest {
+        val cacheDir = File(tempFolder.root, "documents")
+        val fetches = AtomicInteger()
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val fetch: suspend () -> ByteArray = {
+            fetches.incrementAndGet()
+            started.complete(Unit)
+            release.await()
+            pdfBytes
+        }
+        val cache = PdfFileCache(cacheDir)
+
+        val first = async { cache.file("shared-key", fetch) }
+        started.await()
+        val second = async { cache.file("shared-key", fetch) }
+        yield()
+        release.complete(Unit)
+
+        val firstFile = first.await()
+        val secondFile = second.await()
+        assertThat(fetches.get()).isEqualTo(1)
+        assertThat(firstFile).isEqualTo(secondFile)
+        assertThat(firstFile.readBytes()).isEqualTo(pdfBytes)
+    }
+
+    @Test
+    fun `rejects oversized pdf and leaves no cache file`() = runTest {
+        val cacheDir = File(tempFolder.root, "documents")
+        val cache = PdfFileCache(cacheDir, maxPdfBytes = pdfBytes.size - 1)
+
+        val error = assertThrows(PdfTooLargeException::class.java) {
+            kotlinx.coroutines.runBlocking {
+                cache.file("too-big") { pdfBytes }
+            }
+        }
+        assertThat(error.actualBytes).isEqualTo(pdfBytes.size.toLong())
+        assertThat(error.maxBytes).isEqualTo((pdfBytes.size - 1).toLong())
+        assertThat(cache.cachedFile("too-big")).isNull()
+        if (cacheDir.exists()) {
+            assertThat(cacheDir.listFiles().orEmpty()).isEmpty()
+        }
+    }
+
+    @Test
+    fun `evicts oldest files to stay within total size bound`() = runTest {
+        val cacheDir = File(tempFolder.root, "documents").apply { mkdirs() }
+        val now = System.currentTimeMillis()
+        val old = File(cacheDir, "doc-old.pdf").apply {
+            writeBytes(pdfBytes)
+            setLastModified(now - 60_000)
+        }
+        val newer = File(cacheDir, "doc-newer.pdf").apply {
+            writeBytes(pdfBytes)
+            setLastModified(now - 30_000)
+        }
+        val cache = PdfFileCache(cacheDir, maxTotalBytes = pdfBytes.size * 2L)
+
+        val added = cache.file("added") { pdfBytes }
+
+        assertThat(old.exists()).isFalse()
+        assertThat(newer.exists()).isTrue()
+        assertThat(added.exists()).isTrue()
+        assertThat(cacheDir.listFiles().orEmpty().map { it.name })
+            .containsExactly("doc-newer.pdf", "doc-added.pdf")
+    }
+
+    @Test
+    fun `prunes expired files on access`() = runTest {
+        val cacheDir = File(tempFolder.root, "documents").apply { mkdirs() }
+        val stale = File(cacheDir, "doc-stale.pdf").apply {
+            writeBytes(pdfBytes)
+            setLastModified(System.currentTimeMillis() - 60_000)
+        }
+        val cache = PdfFileCache(cacheDir, maxAgeMs = 10_000)
+
+        val fresh = cache.file("fresh") { pdfBytes }
+
+        assertThat(stale.exists()).isFalse()
+        assertThat(fresh.exists()).isTrue()
     }
 }

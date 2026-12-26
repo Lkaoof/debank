@@ -3,6 +3,7 @@ package dev.debank.app.data
 import dev.debank.app.data.db.AccountEntity
 import dev.debank.app.data.db.CardEntity
 import dev.debank.app.data.db.OperationEntity
+import dev.debank.app.data.db.OperationListRow
 import dev.debank.core.model.Account
 import dev.debank.core.model.Card
 import dev.debank.core.model.Money
@@ -78,6 +79,9 @@ fun Operation.toEntity(updatedAt: Long): OperationEntity {
     val hasReceipt = rawObject.boolAt("hasShoppingReceipt")
         ?: rawObject.boolAt("has_shopping_receipt")
         ?: false
+    val categoryName = category?.name ?: ""
+    val merchant = rawObject.merchantName()
+    val rawJson = sanitizeRaw(rawObject).toString()
     return OperationEntity(
         id = id,
         accountId = account,
@@ -86,16 +90,46 @@ fun Operation.toEntity(updatedAt: Long): OperationEntity {
         amountMinor = amount.value.abs().toMinorUnits(),
         currency = amount.currency.ifEmpty { "RUB" },
         description = description,
-        categoryName = category?.name ?: "",
-        merchant = rawObject.merchantName(),
+        categoryName = categoryName,
+        merchant = merchant,
         mcc = rawObject.textAt("mcc") ?: "",
         cardMasked = maskCardNumber(cardNumber),
         operationTimeMs = operationTime,
         debitingTimeMs = debitingTime,
+        effectiveTimeMs = operationTime ?: debitingTime,
         hasReceipt = hasReceipt,
-        rawJson = sanitizeRaw(rawObject).toString(),
+        isTransfer = isTransferFields(
+            type = type,
+            description = description,
+            categoryName = categoryName,
+            merchant = merchant,
+            rawJson = rawJson,
+        ),
+        rawJson = rawJson,
         updatedAt = updatedAt,
     )
+}
+
+/** Best-effort transfer selector matching the Payments tab's historical heuristic. */
+internal fun isTransferFields(
+    type: String,
+    description: String,
+    categoryName: String,
+    merchant: String,
+    rawJson: String,
+): Boolean {
+    if (type != "Debit") return false
+    val text = listOf(description, categoryName, merchant)
+        .joinToString(" ")
+        .lowercase(java.util.Locale.ROOT)
+    if (listOf("перевод", "сбп", "p2p").any { text.contains(it) }) return true
+    val raw = rawJson.lowercase(java.util.Locale.ROOT)
+    return listOf(
+        "\"workflowtype\"",
+        "\"pointertype\"",
+        "\"p2p-anybank\"",
+        "\"tinkoffinner\"",
+    ).any { raw.contains(it) }
 }
 
 private val CARD_FIELD = Regex("(?i)(card.*number|card_number|pan)")
@@ -159,6 +193,24 @@ fun OperationEntity.toView(): OperationView = OperationView(
     debitingTimeMs = debitingTimeMs,
     hasReceipt = hasReceipt,
     rawJson = rawJson,
+)
+
+fun OperationListRow.toView(): OperationView = OperationView(
+    id = id,
+    accountId = accountId,
+    type = type,
+    status = status,
+    amountMinor = amountMinor,
+    currency = currency,
+    description = description,
+    categoryName = categoryName,
+    merchant = merchant,
+    mcc = mcc,
+    cardMasked = cardMasked,
+    operationTimeMs = operationTimeMs,
+    debitingTimeMs = debitingTimeMs,
+    hasReceipt = hasReceipt,
+    rawJson = "",
 )
 
 private fun JsonObject.textAt(key: String): String? = this[key].textOrNull()

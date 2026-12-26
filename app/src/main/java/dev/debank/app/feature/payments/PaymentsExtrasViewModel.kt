@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 
 data class PaymentsExtrasUiState(
     val transfers: List<OperationView> = emptyList(),
+    val transfersInitialLoading: Boolean = true,
     val accounts: List<AccountWithCards> = emptyList(),
     val bankDocuments: List<BankDocument> = emptyList(),
     val statements: List<AccountStatement> = emptyList(),
@@ -34,14 +35,17 @@ data class PaymentsExtrasUiState(
     val transfersError: String? = null,
     val selectedTransfer: OperationView? = null,
     val pdf: PdfDownloadUiState? = null,
+    val downloadingKey: String? = null,
     val message: String? = null,
 )
 
 data class PdfDownloadUiState(
     val title: String,
+    val fileName: String = "",
     val file: File? = null,
     val loading: Boolean = true,
     val error: String? = null,
+    val canRetry: Boolean = false,
 )
 
 class PaymentsExtrasViewModel(
@@ -57,24 +61,43 @@ class PaymentsExtrasViewModel(
     private var sessionExpiredNotified = false
     private var transfersJob: Job? = null
     private var pdfJob: Job? = null
+    private var detailJob: Job? = null
+    private var lastPdfRetry: (() -> Unit)? = null
 
     init {
         viewModelScope.launch {
-            val startMs = System.currentTimeMillis() - HISTORY_WINDOW_MS
-            operationsRepository.observeOperations(startMs, "")
-                .catch { error ->
-                    if (error is CancellationException) throw error
-                }
-                .collect { operations ->
-                    _state.update {
-                        it.copy(
-                            transfers = operations.filter(::isTransferOperation),
-                            selectedTransfer = it.selectedTransfer?.let { selected ->
-                                operations.firstOrNull { op -> op.id == selected.id } ?: selected
-                            },
-                        )
+            try {
+                val startMs = System.currentTimeMillis() - HISTORY_WINDOW_MS
+                operationsRepository.observeTransferOperations(startMs)
+                    .catch { error ->
+                        if (error is CancellationException) throw error
+                        _state.update { it.copy(transfersInitialLoading = false) }
                     }
-                }
+                    .collect { operations ->
+                        _state.update { current ->
+                            val selected = current.selectedTransfer?.let { selected ->
+                                operations.firstOrNull { op -> op.id == selected.id }
+                                    ?.let { fresh ->
+                                        if (selected.rawJson.isNotEmpty()) {
+                                            fresh.copy(rawJson = selected.rawJson)
+                                        } else {
+                                            fresh
+                                        }
+                                    }
+                                    ?: selected
+                            }
+                            current.copy(
+                                transfers = operations,
+                                transfersInitialLoading = false,
+                                selectedTransfer = selected,
+                            )
+                        }
+                    }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _state.update { it.copy(transfersInitialLoading = false) }
+            }
         }
         viewModelScope.launch {
             accountsRepository.observeAccountsWithCards()
@@ -89,10 +112,15 @@ class PaymentsExtrasViewModel(
 
     fun refreshTransfers() {
         if (transfersJob?.isActive == true) return
-        _state.update { it.copy(transfersRefreshing = true, transfersError = null) }
+        _state.update {
+            it.copy(
+                transfersRefreshing = true,
+                transfersError = null,
+            )
+        }
         transfersJob = viewModelScope.launch {
             try {
-                operationsRepository.refresh()
+                operationsRepository.refresh(force = true)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -100,9 +128,26 @@ class PaymentsExtrasViewModel(
                     _state.update { it.copy(transfersError = message) }
                 }
             } finally {
-                _state.update { it.copy(transfersRefreshing = false) }
+                _state.update {
+                    it.copy(
+                        transfersRefreshing = false,
+                        transfersInitialLoading = false,
+                    )
+                }
             }
         }
+    }
+
+    fun clearTransfersError() {
+        _state.update { it.copy(transfersError = null) }
+    }
+
+    fun clearDocsError() {
+        _state.update { it.copy(docsError = null) }
+    }
+
+    fun clearStatementsError() {
+        _state.update { it.copy(statementsError = null) }
     }
 
     fun loadDocuments() {
@@ -173,54 +218,126 @@ class PaymentsExtrasViewModel(
     }
 
     fun selectTransfer(operation: OperationView) {
+        detailJob?.cancel()
         _state.update { it.copy(selectedTransfer = operation) }
+        if (operation.rawJson.isNotEmpty()) return
+        detailJob = viewModelScope.launch {
+            val full = try {
+                operationsRepository.getOperation(operation.id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            } ?: return@launch
+            _state.update { current ->
+                if (current.selectedTransfer?.id == full.id) {
+                    current.copy(selectedTransfer = full)
+                } else {
+                    current
+                }
+            }
+        }
     }
 
     fun closeTransfer() {
+        detailJob?.cancel()
         _state.update { it.copy(selectedTransfer = null) }
     }
 
     fun downloadOperationReceipt(operation: OperationView) {
         val paymentId = operationPaymentId(operation)
         if (paymentId.isEmpty()) {
-            showPdfError("Чек", "В операции нет идентификатора платежа для запроса чека.")
+            showPdfError(
+                title = "Чек",
+                fileName = "",
+                message = "В операции нет идентификатора платежа для запроса чека.",
+            )
             return
         }
         val title = "Чек"
-        val key = pdfCacheKey("receipt", paymentId)
-        startPdfDownload(title, key) {
+        val cacheKey = pdfCacheKey("receipt", paymentId)
+        val fileName = friendlyPdfName(
+            title = title,
+            dateMs = operation.operationTimeMs ?: operation.debitingTimeMs,
+            shortKey = shortPdfKey(cacheKey),
+        )
+        lastPdfRetry = { downloadOperationReceipt(operation) }
+        startPdfDownload(
+            title = title,
+            fileName = fileName,
+            cacheKey = cacheKey,
+            itemKey = cacheKey,
+        ) {
             documentsRepository.receiptPdf(paymentId)
         }
     }
 
     fun downloadBankDocument(document: BankDocument) {
-        val documentId = document.id.trim()
-        if (documentId.isEmpty()) {
-            showPdfError("Документ", "У документа нет идентификатора для загрузки.")
+        val cacheKey = bankDocumentCacheKey(document)
+        val title = document.title.ifBlank { "Документ" }
+        if (cacheKey.isEmpty()) {
+            showPdfError(
+                title = title,
+                fileName = "",
+                message = "У документа нет идентификатора для загрузки.",
+            )
             return
         }
-        val title = document.title.ifBlank { "Документ" }
-        startPdfDownload(title, pdfCacheKey("bankdoc", documentId)) {
+        val fileName = friendlyPdfName(
+            title = title,
+            dateMs = document.creationDateMs,
+            shortKey = shortPdfKey(cacheKey),
+        )
+        val documentId = document.id.trim()
+        lastPdfRetry = { downloadBankDocument(document) }
+        startPdfDownload(
+            title = title,
+            fileName = fileName,
+            cacheKey = cacheKey,
+            itemKey = cacheKey,
+        ) {
             documentsRepository.bankDocumentPdf(documentId)
         }
     }
 
     fun downloadStatement(statement: AccountStatement) {
-        val accountId = statement.accountId.trim()
-        val statementId = statement.id.trim()
-        if (accountId.isEmpty() || statementId.isEmpty()) {
-            showPdfError("Выписка", "Недостаточно данных для загрузки выписки.")
+        val cacheKey = statementCacheKey(statement)
+        val title = statement.title.ifBlank { "Выписка по счёту" }
+        if (cacheKey.isEmpty()) {
+            showPdfError(
+                title = title,
+                fileName = "",
+                message = "Недостаточно данных для загрузки выписки.",
+            )
             return
         }
-        val title = statement.title.ifBlank { "Выписка по счёту" }
-        startPdfDownload(title, pdfCacheKey("statement", accountId, statementId)) {
+        val fileName = friendlyPdfName(
+            title = title,
+            dateMs = statement.periodEndMs ?: statement.periodStartMs ?: statement.createdAtMs,
+            shortKey = shortPdfKey(cacheKey),
+        )
+        val accountId = statement.accountId.trim()
+        val statementId = statement.id.trim()
+        lastPdfRetry = { downloadStatement(statement) }
+        startPdfDownload(
+            title = title,
+            fileName = fileName,
+            cacheKey = cacheKey,
+            itemKey = cacheKey,
+        ) {
             documentsRepository.statementPdf(accountId, statementId)
         }
     }
 
+    fun retryPdf() {
+        lastPdfRetry?.invoke()
+    }
+
     fun dismissPdf() {
         pdfJob?.cancel()
-        _state.update { it.copy(pdf = null) }
+        pdfJob = null
+        lastPdfRetry = null
+        _state.update { it.copy(pdf = null, downloadingKey = null) }
     }
 
     fun setMessage(message: String?) {
@@ -231,18 +348,49 @@ class PaymentsExtrasViewModel(
         _state.update { it.copy(message = null) }
     }
 
+    fun consumeMessageIf(message: String) {
+        _state.update { current ->
+            if (current.message == message) current.copy(message = null) else current
+        }
+    }
+
     private fun startPdfDownload(
         title: String,
+        fileName: String,
         cacheKey: String,
+        itemKey: String,
         fetch: suspend () -> ByteArray,
     ) {
         pdfJob?.cancel()
-        _state.update { it.copy(pdf = PdfDownloadUiState(title = title, loading = true), message = null) }
+        _state.update {
+            it.copy(
+                pdf = PdfDownloadUiState(
+                    title = title,
+                    fileName = fileName,
+                    loading = true,
+                    canRetry = true,
+                ),
+                downloadingKey = itemKey,
+                message = null,
+            )
+        }
         pdfJob = viewModelScope.launch {
             try {
                 val file = pdfCache.file(cacheKey, fetch)
                 _state.update { current ->
-                    current.copy(pdf = PdfDownloadUiState(title = title, file = file, loading = false))
+                    if (current.downloadingKey != itemKey) {
+                        current
+                    } else {
+                        current.copy(
+                            pdf = PdfDownloadUiState(
+                                title = title,
+                                fileName = fileName,
+                                file = file,
+                                loading = false,
+                            ),
+                            downloadingKey = null,
+                        )
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -257,18 +405,39 @@ class PaymentsExtrasViewModel(
                     "Не удалось загрузить PDF. ${ErrorMessages.userMessage(e)}"
                 }
                 _state.update { current ->
-                    current.copy(
-                        pdf = PdfDownloadUiState(title = title, loading = false, error = message),
-                    )
+                    if (current.downloadingKey != itemKey) {
+                        current
+                    } else {
+                        current.copy(
+                            pdf = PdfDownloadUiState(
+                                title = title,
+                                fileName = fileName,
+                                loading = false,
+                                error = message,
+                                canRetry = true,
+                            ),
+                            downloadingKey = null,
+                        )
+                    }
                 }
             }
         }
     }
 
-    private fun showPdfError(title: String, message: String) {
+    private fun showPdfError(title: String, fileName: String, message: String) {
         pdfJob?.cancel()
+        pdfJob = null
+        lastPdfRetry = null
         _state.update {
-            it.copy(pdf = PdfDownloadUiState(title = title, loading = false, error = message))
+            it.copy(
+                pdf = PdfDownloadUiState(
+                    title = title,
+                    fileName = fileName,
+                    loading = false,
+                    error = message,
+                ),
+                downloadingKey = null,
+            )
         }
     }
 

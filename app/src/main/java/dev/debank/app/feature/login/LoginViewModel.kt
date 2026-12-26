@@ -141,8 +141,7 @@ class LoginViewModel(
                             loading = false,
                             challengeStep = outcome.step,
                             unsupportedStep = outcome.step,
-                            error = "Банк требует шаг «${outcome.step}». " +
-                                "Завершите вход в официальном приложении T-Bank и попробуйте снова.",
+                            error = null,
                         )
                     } else {
                         it.copy(

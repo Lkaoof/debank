@@ -9,8 +9,10 @@ import java.math.BigDecimal
 class AccountsApi(private val caller: ApiCaller) {
     suspend fun all(): List<Account> {
         val data = caller.getJson(Endpoints.ACCOUNTS)
-        val items = requireList(data, Endpoints.ACCOUNTS.path, "accounts")
-        return items.map(::parseAccount)
+        return caller.offMain {
+            val items = requireList(data, Endpoints.ACCOUNTS.path, "accounts")
+            items.map(::parseAccount)
+        }
     }
 
     suspend fun paymentSources(includeCredit: Boolean = true): List<SourceAccount> {

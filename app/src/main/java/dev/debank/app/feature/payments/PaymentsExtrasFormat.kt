@@ -11,22 +11,14 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /** Best-effort selector for outgoing transfer operations shown in the Payments tab. */
-fun isTransferOperation(operation: OperationView): Boolean {
-    if (!operation.isDebit) return false
-    val text = listOf(
-        operation.description,
-        operation.categoryName,
-        operation.merchant,
-    ).joinToString(" ").lowercase(Locale.ROOT)
-    if (listOf("перевод", "сбп", "p2p").any { text.contains(it) }) return true
-    val raw = operation.rawJson.lowercase(Locale.ROOT)
-    return listOf(
-        "\"workflowtype\"",
-        "\"pointertype\"",
-        "\"p2p-anybank\"",
-        "\"tinkoffinner\"",
-    ).any { raw.contains(it) }
-}
+fun isTransferOperation(operation: OperationView): Boolean =
+    dev.debank.app.data.isTransferFields(
+        type = operation.type,
+        description = operation.description,
+        categoryName = operation.categoryName,
+        merchant = operation.merchant,
+        rawJson = operation.rawJson,
+    )
 
 fun statementPeriodLabel(statement: AccountStatement): String {
     val start = statement.periodStartMs?.let(MoneyFormat::formatDayHeader)

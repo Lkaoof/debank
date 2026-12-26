@@ -5,14 +5,23 @@ import android.content.Context
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,15 +34,17 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
-
-private const val AUTH_FAILED_MESSAGE = "Не удалось подтвердить личность. Попробуйте ещё раз."
-private const val AUTH_LOCKOUT_MESSAGE = "Слишком много попыток. Попробуйте позже."
-private const val AUTH_UNAVAILABLE_MESSAGE = "Не удалось запустить подтверждение личности. Попробуйте ещё раз."
+import dev.debank.app.R
+import dev.debank.app.ui.components.ErrorBanner
+import dev.debank.app.ui.components.PrimaryButton
+import dev.debank.app.ui.theme.Dimens
 
 private val SUPPORTED_AUTHENTICATORS: Int =
     BiometricManager.Authenticators.BIOMETRIC_WEAK or
@@ -66,15 +77,21 @@ fun LockScreen(
     var authenticating by remember { mutableStateOf(false) }
     val currentOnUnlocked by rememberUpdatedState(onUnlocked)
 
-    val promptInfo = remember {
+    val promptTitle = stringResource(R.string.auth_prompt_title)
+    val promptSubtitle = stringResource(R.string.auth_prompt_subtitle)
+    val failedMessage = stringResource(R.string.auth_lock_failed)
+    val lockoutMessage = stringResource(R.string.auth_lock_lockout)
+    val unavailableMessage = stringResource(R.string.auth_lock_unavailable)
+
+    val promptInfo = remember(promptTitle, promptSubtitle) {
         BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Вход в debank")
-            .setSubtitle("Подтвердите личность")
+            .setTitle(promptTitle)
+            .setSubtitle(promptSubtitle)
             .setAllowedAuthenticators(SUPPORTED_AUTHENTICATORS)
             .build()
     }
 
-    val prompt = remember(activity) {
+    val prompt = remember(activity, failedMessage, lockoutMessage) {
         val callback = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                 if (activity.isFinishing || activity.isDestroyed) return
@@ -88,9 +105,9 @@ fun LockScreen(
                 authenticating = false
                 error = when (errorCode) {
                     BiometricPrompt.ERROR_LOCKOUT,
-                    BiometricPrompt.ERROR_LOCKOUT_PERMANENT -> AUTH_LOCKOUT_MESSAGE
+                    BiometricPrompt.ERROR_LOCKOUT_PERMANENT -> lockoutMessage
 
-                    else -> AUTH_FAILED_MESSAGE
+                    else -> failedMessage
                 }
             }
 
@@ -110,7 +127,7 @@ fun LockScreen(
             prompt.authenticate(promptInfo)
         } catch (_: Exception) {
             authenticating = false
-            error = AUTH_UNAVAILABLE_MESSAGE
+            error = unavailableMessage
         }
     }
 
@@ -122,52 +139,112 @@ fun LockScreen(
         modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
     ) {
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .systemBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+                .safeDrawingPadding()
+                .imePadding(),
         ) {
-            Text(
-                text = "debank",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Spacer(Modifier.height(24.dp))
-            Text(
-                text = "Приложение заблокировано",
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "Подтвердите личность, чтобы продолжить.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            val message = error
-            if (message != null) {
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    text = message,
-                    modifier = Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            Spacer(Modifier.height(24.dp))
-            Button(
-                onClick = { startAuth() },
+            val minHeight = maxHeight
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = minHeight)
+                    .padding(
+                        horizontal = Dimens.screenPaddingMedium,
+                        vertical = Dimens.space2xl,
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
             ) {
-                Text("Разблокировать")
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = Dimens.maxWidthAuth)
+                        .fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        modifier = Modifier.size(96.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Surface(
+                            modifier = Modifier.size(88.dp),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                        ) {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_lock),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(40.dp),
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                            }
+                        }
+                        Surface(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .size(32.dp),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                        ) {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_shield),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(Dimens.spaceLg))
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(Dimens.space2xl))
+                    Text(
+                        text = stringResource(R.string.auth_lock_title),
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(Dimens.spaceSm))
+                    Text(
+                        text = stringResource(R.string.auth_lock_explanation),
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                    val message = error
+                    if (message != null) {
+                        Spacer(Modifier.height(Dimens.spaceLg))
+                        ErrorBanner(
+                            message = message,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    Spacer(Modifier.height(Dimens.space2xl))
+                    PrimaryButton(
+                        text = stringResource(R.string.auth_lock_action),
+                        onClick = { startAuth() },
+                        enabled = !authenticating,
+                        loading = authenticating,
+                    )
+                }
             }
         }
     }

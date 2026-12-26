@@ -1,6 +1,7 @@
 package dev.debank.app.feature.home
 
 import com.google.common.truth.Truth.assertThat
+import dev.debank.app.R
 import dev.debank.app.data.AccountView
 import dev.debank.app.data.AccountWithCards
 import org.junit.Test
@@ -15,6 +16,28 @@ class HomeFormatTest {
         assertThat(accountTypeLabel("ExternalAccount")).isEqualTo("Внешний")
         assertThat(accountTypeLabel("SomethingNew")).isEqualTo("SomethingNew")
         assertThat(accountTypeLabel("")).isEqualTo("Счёт")
+    }
+
+    @Test
+    fun `maps account types to drawable icons`() {
+        assertThat(accountIconRes("Current")).isEqualTo(R.drawable.ic_account_wallet)
+        assertThat(accountIconRes("credit")).isEqualTo(R.drawable.ic_account_credit)
+        assertThat(accountIconRes("Saving")).isEqualTo(R.drawable.ic_account_savings)
+        assertThat(accountIconRes("Deposit")).isEqualTo(R.drawable.ic_account_deposit)
+        assertThat(accountIconRes("ExternalAccount"))
+            .isEqualTo(R.drawable.ic_account_external)
+        assertThat(accountIconRes("external_account"))
+            .isEqualTo(R.drawable.ic_account_external)
+        assertThat(accountIconRes("Unknown")).isEqualTo(R.drawable.ic_account_default)
+        assertThat(accountIconRes("")).isEqualTo(R.drawable.ic_account_default)
+    }
+
+    @Test
+    fun `card palette slot is deterministic and bounded`() {
+        val first = cardPaletteSlot("card-key-1")
+        assertThat(cardPaletteSlot("card-key-1")).isEqualTo(first)
+        assertThat(first in 0 until CARD_PALETTE_SLOTS).isTrue()
+        assertThat(cardPaletteSlot("card-key-1", slots = 1)).isEqualTo(0)
     }
 
     @Test

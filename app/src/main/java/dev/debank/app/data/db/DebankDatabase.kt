@@ -17,7 +17,7 @@ import dev.debank.app.data.payments.PaymentAttemptEntity
         SyncStateEntity::class,
         PaymentAttemptEntity::class,
     ],
-    version = 2,
+    version = 4,
     exportSchema = false,
 )
 abstract class DebankDatabase : RoomDatabase() {
@@ -65,9 +65,56 @@ abstract class DebankDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `operations` ADD COLUMN `effectiveTimeMs` INTEGER")
+                db.execSQL(
+                    "ALTER TABLE `operations` ADD COLUMN `isTransfer` INTEGER NOT NULL DEFAULT 0",
+                )
+                db.execSQL(
+                    "UPDATE `operations` SET `effectiveTimeMs` = COALESCE(`operationTimeMs`, `debitingTimeMs`)",
+                )
+                db.execSQL(
+                    """
+                    UPDATE `operations` SET `isTransfer` = 1
+                    WHERE `type` = 'Debit' AND (
+                        `description` LIKE '%еревод%' OR `description` LIKE '%ЕРЕВОД%'
+                        OR `categoryName` LIKE '%еревод%' OR `categoryName` LIKE '%ЕРЕВОД%'
+                        OR `merchant` LIKE '%еревод%' OR `merchant` LIKE '%ЕРЕВОД%'
+                        OR `description` LIKE '%сбп%' OR `description` LIKE '%СБП%'
+                        OR `categoryName` LIKE '%сбп%' OR `categoryName` LIKE '%СБП%'
+                        OR `merchant` LIKE '%сбп%' OR `merchant` LIKE '%СБП%'
+                        OR LOWER(`description`) LIKE '%p2p%'
+                        OR LOWER(`categoryName`) LIKE '%p2p%'
+                        OR LOWER(`merchant`) LIKE '%p2p%'
+                        OR LOWER(`rawJson`) LIKE '%"workflowtype"%'
+                        OR LOWER(`rawJson`) LIKE '%"pointertype"%'
+                        OR LOWER(`rawJson`) LIKE '%"p2p-anybank"%'
+                        OR LOWER(`rawJson`) LIKE '%"tinkoffinner"%'
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL("DROP INDEX IF EXISTS `index_operations_operationTimeMs`")
+                db.execSQL(
+                    """
+                    CREATE INDEX IF NOT EXISTS `index_operations_effectiveTimeMs_id`
+                    ON `operations` (`effectiveTimeMs` DESC, `id` DESC)
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `payment_attempts` ADD COLUMN `kind` TEXT NOT NULL DEFAULT 'transfer'",
+                )
+            }
+        }
+
         fun build(context: Context): DebankDatabase =
             Room.databaseBuilder(context.applicationContext, DebankDatabase::class.java, NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 }

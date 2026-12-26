@@ -1,0 +1,103 @@
+<resources>
+    <!-- Payment flow seed: defaults shared by Transfer and QR flows -->
+    <string name="flow_loading_default">Загрузка…</string>
+    <string name="flow_title_transfer_phone">Перевод по телефону</string>
+    <string name="flow_title_choose_recipient">Выбор получателя</string>
+    <string name="flow_title_transfer_amount">Сумма перевода</string>
+    <string name="flow_title_transfer_confirm">Подтверждение перевода</string>
+    <string name="flow_title_code">Код подтверждения</string>
+    <string name="flow_title_transfer_result">Результат перевода</string>
+    <string name="flow_title_qr_payment">Оплата по QR</string>
+    <string name="flow_title_qr_resolving">Проверка QR</string>
+    <string name="flow_title_qr_confirm">Подтверждение платежа</string>
+    <string name="flow_title_qr_result">Результат платежа</string>
+
+    <string name="flow_phone_explanation">Введите номер телефона получателя. Мы найдём его счёт в Т-Банке или в СБП.</string>
+    <string name="flow_phone_label">Телефон получателя</string>
+    <string name="flow_phone_placeholder">+7 900 000-00-00</string>
+    <string name="flow_next">Далее</string>
+    <string name="flow_phone_note">Переводы доступны только по российским номерам (+7 или 8).</string>
+
+    <string name="flow_recipient_multiple_explanation">Найдено несколько получателей. Выберите банк, в который нужно перевести.</string>
+    <string name="flow_provider_multiple_explanation">Найдено несколько получателей. Выберите, кому выполнить платёж.</string>
+    <string name="flow_recipient_fallback">Получатель</string>
+    <string name="flow_default_bank">По умолчанию</string>
+    <string name="flow_continue">Продолжить</string>
+    <string name="flow_change_phone">Изменить номер</string>
+
+    <string name="flow_amount_label">Сумма</string>
+    <string name="flow_amount_suffix">₽</string>
+    <string name="flow_amount_placeholder">Например, 1000 или 1000,50</string>
+    <string name="flow_source_account_title">Счёт списания</string>
+    <string name="flow_no_source_accounts_transfer">Нет доступных рублёвых счетов для перевода.</string>
+    <string name="flow_no_source_accounts_qr">Нет доступных рублёвых счетов для оплаты.</string>
+    <string name="flow_account_fallback">Счёт</string>
+    <string name="flow_account_balance">Баланс: %1$s</string>
+    <string name="flow_account_credit_suffix"> · Кредитный счёт</string>
+    <string name="flow_message_label">Сообщение получателю (необязательно)</string>
+    <string name="flow_calculate_commission">Рассчитать комиссию</string>
+
+    <string name="flow_confirm_transfer_headline">Проверьте детали перевода</string>
+    <string name="flow_confirm_payment_headline">Проверьте детали платежа</string>
+    <string name="flow_confirm_continue">Продолжить подтверждение</string>
+    <string name="flow_change">Изменить</string>
+    <string name="flow_back">Назад</string>
+    <string name="flow_quote_unavailable">Расчёт комиссии недоступен. Вернитесь назад и попробуйте снова.</string>
+    <string name="flow_no_auto_retry_note">Повторная отправка не выполняется автоматически</string>
+
+    <string name="flow_summary_recipient">Получатель</string>
+    <string name="flow_summary_phone">Телефон</string>
+    <string name="flow_summary_bank_method">Банк / способ</string>
+    <string name="flow_summary_payment_method">Способ оплаты</string>
+    <string name="flow_summary_source_account">Счёт списания</string>
+    <string name="flow_summary_amount">Сумма</string>
+    <string name="flow_summary_commission">Комиссия</string>
+    <string name="flow_summary_total">Итого</string>
+    <string name="flow_summary_payment_id">Номер платежа</string>
+
+    <string name="flow_code_confirm_transfer">Подтверждение перевода</string>
+    <string name="flow_code_confirm_payment">Подтверждение платежа</string>
+    <string name="flow_code_hint">Введите код из СМС или push-уведомления.</string>
+    <string name="flow_code_hint_length">Введите код из СМС или push-уведомления (%1$d цифр).</string>
+    <string name="flow_code_attempts_remaining">Осталось попыток: %1$d из %2$d</string>
+    <string name="flow_code_label">Код подтверждения</string>
+    <string name="flow_code_submit">Подтвердить</string>
+    <string name="flow_code_exhausted_transfer">Попытки ввода кода исчерпаны. Проверьте статус перевода.</string>
+    <string name="flow_code_exhausted_payment">Попытки ввода кода исчерпаны. Проверьте статус платежа.</string>
+    <string name="flow_verify_status">Проверить статус</string>
+    <string name="flow_no_operation_data">Нет данных об операции.</string>
+    <string name="flow_receipt">Чек</string>
+    <string name="flow_new_transfer">Новый перевод</string>
+    <string name="flow_scan_again">Сканировать ещё раз</string>
+    <string name="flow_scan_qr">Сканировать QR</string>
+    <string name="flow_home">На главную</string>
+    <string name="flow_unknown_warning">Не создавайте новый платёж — сначала проверьте статус.</string>
+
+    <string name="flow_qr_scan_instruction">Наведите камеру на QR-код квитанции или вставьте текст QR-кода вручную.</string>
+    <string name="flow_qr_scan_supported">Поддерживаются платёжные QR ГОСТ Р 56042-2014 (ST0001…) и QR, которые распознаёт банк. Неизвестные QR-коды не отправляются в банк.</string>
+    <string name="flow_qr_scan_again_action">Сканировать снова</string>
+    <string name="flow_qr_resolving">Проверяем QR…</string>
+    <string name="flow_qr_legal_hint">Перевод юридическому лицу по QR. Проверьте реквизиты и укажите назначение платежа.</string>
+    <string name="flow_qr_service_hint">Оплата услуги по QR: %1$s</string>
+    <string name="flow_qr_nds_title">НДС</string>
+    <string name="flow_qr_nds_unset">НДС не облагается</string>
+    <string name="flow_qr_nds_included">НДС включён</string>
+
+    <string name="flow_scanner_title">Наведите камеру на QR-код</string>
+    <string name="flow_scanner_off">Сканер выключен.</string>
+    <string name="flow_camera_access_title">Доступ к камере</string>
+    <string name="flow_camera_denied_settings">Доступ к камере запрещён. Разрешите его в настройках приложения (Настройки → Приложения → Разрешения → Камера) или вставьте текст QR вручную ниже.</string>
+    <string name="flow_camera_denied_request">Без доступа к камере сканирование QR недоступно. Камера используется только для распознавания QR-кода на устройстве. Разрешите доступ или вставьте текст QR вручную ниже.</string>
+    <string name="flow_camera_allow">Разрешить камеру</string>
+    <string name="flow_camera_open_settings">Открыть настройки</string>
+    <string name="flow_camera_requesting">Запрашиваем доступ к камере… Камера используется только для сканирования QR-кода на устройстве, видео никуда не отправляется. Если разрешения нет, можно вставить текст QR вручную ниже.</string>
+    <string name="flow_camera_rationale">Камера используется только для сканирования QR-кода на устройстве. Разрешите доступ к камере или вставьте текст QR вручную ниже.</string>
+    <string name="flow_camera_start_error">Не удалось запустить камеру. Возможно, она занята другим приложением. Вставьте текст QR вручную ниже.</string>
+    <string name="flow_torch">Фонарик</string>
+    <string name="flow_torch_on">включён</string>
+    <string name="flow_torch_off">выключен</string>
+    <string name="flow_manual_qr_title">Вставить текст QR</string>
+    <string name="flow_manual_qr_description">Если камера недоступна или доступ запрещён, вставьте текст QR-кода вручную.</string>
+    <string name="flow_manual_qr_label">Вставить текст QR</string>
+    <string name="flow_manual_qr_placeholder">Например, ST00012|Name=…</string>
+</resources>

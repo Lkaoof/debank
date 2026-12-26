@@ -27,4 +27,5 @@ data class PaymentAttemptEntity(
     @ColumnInfo(name = "pending_code_length") val pendingCodeLength: Int,
     @ColumnInfo(name = "confirm_attempts_used") val confirmAttemptsUsed: Int,
     @ColumnInfo(name = "last_error") val lastError: String,
+    @ColumnInfo(name = "kind", defaultValue = "'transfer'") val kind: String = "transfer",
 )

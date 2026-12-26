@@ -1,0 +1,14 @@
+<resources>
+    <!-- Root navigation shell -->
+    <string name="root_tab_home">Главная</string>
+    <string name="root_tab_history">История</string>
+    <string name="root_tab_payments">Платежи</string>
+    <string name="root_tab_settings">Настройки</string>
+
+    <!-- Root-level receipt sheet -->
+    <string name="root_receipt_title">Чек</string>
+    <string name="root_saved_to_downloads">Сохранено в Загрузки: %1$s</string>
+    <string name="root_open_pdf_failed">Не удалось открыть PDF</string>
+    <string name="root_share_pdf_failed">Не удалось поделиться PDF</string>
+    <string name="root_save_pdf_failed">Не удалось сохранить PDF</string>
+</resources>

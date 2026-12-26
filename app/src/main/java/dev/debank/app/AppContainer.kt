@@ -13,11 +13,17 @@ import dev.debank.app.data.payments.RoomPaymentAttemptStore
 import dev.debank.app.data.receipts.ReceiptStore
 import dev.debank.app.security.KeystoreSessionStore
 import dev.debank.core.client.TBankClient
+import dev.debank.core.protocol.HttpRequest
+import dev.debank.core.transport.HttpEngine
+import dev.debank.core.transport.HttpResponse
 import dev.debank.core.transport.OkHttpEngine
 import dev.debank.core.transport.RateLimiter
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 
 class AppContainer(context: Context) {
@@ -39,9 +45,29 @@ class AppContainer(context: Context) {
             .build()
     }
 
+    private val transportLazy = lazy {
+        OkHttpEngine(httpClient, RateLimiter())
+    }
+
+    // Session restore and cached Home startup must not pay OkHttpClient construction.
+    // The first actual request builds the transport off Main.
+    private val lazyTransport = object : HttpEngine {
+        override suspend fun send(request: HttpRequest): HttpResponse =
+            withContext(Dispatchers.IO) { transportLazy.value }.send(request)
+
+        override fun close() {
+            if (transportLazy.isInitialized()) {
+                try {
+                    transportLazy.value.close()
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
     private val clientLazy = lazy {
         TBankClient(
-            transport = OkHttpEngine(httpClient, RateLimiter()),
+            transport = lazyTransport,
             store = sessionStore,
             qrResolveDiagnostics = ::qrResolveDiagnostics,
         )
@@ -85,8 +111,29 @@ class AppContainer(context: Context) {
         if (sessionLoaded) return
         loadMutex.withLock {
             if (sessionLoaded) return@withLock
-            client.load()
+            withContext(Dispatchers.IO) {
+                client.load()
+            }
             sessionLoaded = true
+        }
+    }
+
+    /**
+     * Best-effort warm-up of the Room database while the encrypted session is being
+     * restored. Only opens the DB and runs a couple of trivial indexed queries; all
+     * work stays off Main and failures are ignored.
+     */
+    suspend fun warmUpCache() {
+        withContext(Dispatchers.IO) {
+            try {
+                val syncDao = database.syncDao()
+                syncDao.getSync("accounts")
+                syncDao.getSync("operations")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // HomeViewModel will open/query the DB when it is needed.
+            }
         }
     }
 
@@ -97,7 +144,9 @@ class AppContainer(context: Context) {
     /** Load a fresh device identity after logout so the next login starts cleanly. */
     suspend fun reloadSession() {
         loadMutex.withLock {
-            client.load()
+            withContext(Dispatchers.IO) {
+                client.load()
+            }
             sessionLoaded = true
         }
     }

@@ -1,5 +1,6 @@
 package dev.debank.app.util
 
+import dev.debank.app.data.documents.PdfTooLargeException
 import dev.debank.core.api.UnexpectedResponseException
 import dev.debank.core.errors.ApiException
 import dev.debank.core.errors.ConfirmationPendingException
@@ -51,6 +52,8 @@ object ErrorMessages {
             ?: "Ошибка банка (код ${Redact.redact(error.code)})"
 
         is InvalidPdfException -> invalidPdfMessage(error)
+
+        is PdfTooLargeException -> "PDF слишком большой для загрузки на устройстве."
 
         is UnexpectedResponseException -> "Банк вернул ответ в неожиданном формате (${
             safeText(error.shape) ?: "unknown"

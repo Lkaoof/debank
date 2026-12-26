@@ -4,15 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import dev.debank.app.AppContainer
+import dev.debank.app.data.AppPreferences
 import dev.debank.app.feature.lock.isAppLockAvailable
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class AppRootState(
     val loading: Boolean = true,
@@ -22,6 +26,7 @@ data class AppRootState(
     val notice: String? = null,
     val appLockEnabled: Boolean = true,
     val lockAvailable: Boolean = false,
+    val preferences: AppPreferences = AppPreferences(),
 )
 
 class AppRootViewModel(private val container: AppContainer) : ViewModel() {
@@ -29,29 +34,54 @@ class AppRootViewModel(private val container: AppContainer) : ViewModel() {
     val state: StateFlow<AppRootState> = _state.asStateFlow()
 
     private val logoutInFlight = AtomicBoolean(false)
+    private val lockCheckInFlight = AtomicBoolean(false)
     private var backgroundedAt: Long? = null
+    private var lockAvailabilityChecked = false
 
     init {
         viewModelScope.launch {
+            val preferencesDeferred = async {
+                try {
+                    container.settingsStore.preferences.first()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    AppPreferences()
+                }
+            }
+            val enabledDeferred = async {
+                preferencesDeferred.await().appLockEnabled
+            }
+            val availabilityDeferred = async {
+                if (enabledDeferred.await()) {
+                    checkLockAvailable().also { lockAvailabilityChecked = true }
+                } else {
+                    false
+                }
+            }
+            // Open Room while the session/Keystore read is in flight so Home can
+            // render cached rows without waiting for a cold database open.
+            launch(Dispatchers.IO) {
+                try {
+                    container.warmUpCache()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                }
+            }
             try {
                 container.loadSession()
             } catch (e: CancellationException) {
+                preferencesDeferred.cancel()
+                enabledDeferred.cancel()
+                availabilityDeferred.cancel()
                 throw e
             } catch (_: Exception) {
                 // A broken session file must not trap the user on a loading screen.
             }
-            val enabled = try {
-                container.settingsStore.appLockEnabled.first()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                true
-            }
-            val available = try {
-                isAppLockAvailable(container.appContext)
-            } catch (_: Exception) {
-                false
-            }
+            val prefs = preferencesDeferred.await()
+            val enabled = enabledDeferred.await()
+            val available = availabilityDeferred.await()
             val auth = container.client.authenticated
             _state.update { current ->
                 current.copy(
@@ -60,16 +90,20 @@ class AppRootViewModel(private val container: AppContainer) : ViewModel() {
                     locked = auth && enabled && available,
                     appLockEnabled = enabled,
                     lockAvailable = available,
+                    preferences = prefs,
                 )
             }
-        }
-        viewModelScope.launch {
             try {
-                container.settingsStore.appLockEnabled.collect { enabled ->
+                container.settingsStore.preferences.collect { preferencesNow ->
                     _state.update { current ->
                         current.copy(
-                            appLockEnabled = enabled,
-                            locked = if (!enabled) false else current.locked,
+                            preferences = preferencesNow,
+                            appLockEnabled = preferencesNow.appLockEnabled,
+                            locked = if (!preferencesNow.appLockEnabled) {
+                                false
+                            } else {
+                                current.locked
+                            },
                         )
                     }
                 }
@@ -77,6 +111,33 @@ class AppRootViewModel(private val container: AppContainer) : ViewModel() {
                 throw e
             } catch (_: Exception) {
                 // Keep the in-memory default if settings cannot be observed.
+            }
+        }
+    }
+
+    private suspend fun checkLockAvailable(): Boolean = try {
+        withContext(Dispatchers.Default) {
+            isAppLockAvailable(container.appContext)
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
+    }
+
+    /** Called when Settings is opened; startup skips the binder check while app lock is disabled. */
+    fun refreshLockAvailability() {
+        if (lockAvailabilityChecked) return
+        if (!lockCheckInFlight.compareAndSet(false, true)) return
+        viewModelScope.launch {
+            try {
+                val available = checkLockAvailable()
+                lockAvailabilityChecked = true
+                _state.update { current ->
+                    current.copy(lockAvailable = available)
+                }
+            } finally {
+                lockCheckInFlight.set(false)
             }
         }
     }
@@ -166,11 +227,12 @@ class AppRootViewModel(private val container: AppContainer) : ViewModel() {
         val since = backgroundedAt ?: return
         backgroundedAt = null
         _state.update { current ->
+            val delayMs = current.preferences.autoLockDelaySec * 1000L
             if (current.authenticated &&
                 current.appLockEnabled &&
                 current.lockAvailable &&
                 !current.locked &&
-                now - since >= BACKGROUND_LOCK_DELAY_MS
+                now - since >= delayMs
             ) {
                 current.copy(locked = true)
             } else {
@@ -180,7 +242,6 @@ class AppRootViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     companion object {
-        private const val BACKGROUND_LOCK_DELAY_MS = 60_000L
         private const val SESSION_EXPIRED_NOTICE = "Сессия истекла. Войдите снова."
 
         fun factory(container: AppContainer): ViewModelProvider.Factory =

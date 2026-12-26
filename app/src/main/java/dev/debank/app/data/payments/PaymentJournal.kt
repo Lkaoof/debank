@@ -130,7 +130,10 @@ class PaymentJournal(
         )
     }
 
-    suspend fun executeTransfer(quote: TransferQuote): PaymentAttempt = mutex.withLock {
+    suspend fun executeTransfer(
+        quote: TransferQuote,
+        kind: PaymentAttemptKind = PaymentAttemptKind.TRANSFER,
+    ): PaymentAttempt = mutex.withLock {
         val prepared = quote.prepared
         val order = prepared.order
         val phone = (order as? SbpTransfer)?.let { Formats.normalizePhone(it.phone) } ?: ""
@@ -154,6 +157,7 @@ class PaymentJournal(
             totalMinor = total.toMinorUnits(),
             currency = quote.currency,
             payParametersJson = mapToJsonObject(prepared.payParameters).toString(),
+            kind = kind,
         )
         // Persist BEFORE the HTTP call so a kill mid-flight leaves a reconcilable key.
         store.save(attempt)

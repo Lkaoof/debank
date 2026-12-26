@@ -1,9 +1,14 @@
 package dev.debank.app.data.receipts
 
 import com.google.common.truth.Truth.assertThat
+import dev.debank.app.data.documents.PdfTooLargeException
 import dev.debank.core.errors.InvalidPdfException
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
@@ -127,5 +132,85 @@ class ReceiptStoreTest {
         val file = store.pdfFile("pay_fail")
         assertThat(calls).isEqualTo(2)
         assertThat(file.readBytes()).isEqualTo(pdfBytes)
+    }
+
+    @Test
+    fun `concurrent requests for same payment share one fetch`() = runTest {
+        val cacheDir = File(tempFolder.root, "receipts")
+        val fetches = AtomicInteger()
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val store = ReceiptStore(cacheDir) {
+            fetches.incrementAndGet()
+            started.complete(Unit)
+            release.await()
+            pdfBytes
+        }
+
+        val first = async { store.pdfFile("pay_shared") }
+        started.await()
+        val second = async { store.pdfFile("pay_shared") }
+        yield()
+        release.complete(Unit)
+
+        val firstFile = first.await()
+        val secondFile = second.await()
+        assertThat(fetches.get()).isEqualTo(1)
+        assertThat(firstFile).isEqualTo(secondFile)
+        assertThat(firstFile.readBytes()).isEqualTo(pdfBytes)
+    }
+
+    @Test
+    fun `rejects oversized pdf and leaves no cache file`() = runTest {
+        val cacheDir = File(tempFolder.root, "receipts")
+        val store = ReceiptStore(cacheDir, maxPdfBytes = pdfBytes.size - 1) { pdfBytes }
+
+        val error = assertThrows(PdfTooLargeException::class.java) {
+            kotlinx.coroutines.runBlocking { store.pdfFile("pay_too_big") }
+        }
+        assertThat(error.actualBytes).isEqualTo(pdfBytes.size.toLong())
+        assertThat(error.maxBytes).isEqualTo((pdfBytes.size - 1).toLong())
+        assertThat(store.cachedFile("pay_too_big")).isNull()
+        if (cacheDir.exists()) {
+            assertThat(cacheDir.listFiles().orEmpty()).isEmpty()
+        }
+    }
+
+    @Test
+    fun `evicts oldest files to stay within total size bound`() = runTest {
+        val cacheDir = File(tempFolder.root, "receipts").apply { mkdirs() }
+        val now = System.currentTimeMillis()
+        val old = File(cacheDir, "receipt-old.pdf").apply {
+            writeBytes(pdfBytes)
+            setLastModified(now - 60_000)
+        }
+        val newer = File(cacheDir, "receipt-newer.pdf").apply {
+            writeBytes(pdfBytes)
+            setLastModified(now - 30_000)
+        }
+        val store = ReceiptStore(cacheDir, maxTotalBytes = pdfBytes.size * 2L) { pdfBytes }
+
+        val added = store.pdfFile("added")
+
+        assertThat(old.exists()).isFalse()
+        assertThat(newer.exists()).isTrue()
+        assertThat(added.exists()).isTrue()
+        assertThat(cacheDir.listFiles().orEmpty().map { it.name })
+            .containsExactly("receipt-newer.pdf", "receipt-added.pdf")
+    }
+
+    @Test
+    fun `prunes expired files on access`() = runTest {
+        val cacheDir = File(tempFolder.root, "receipts").apply { mkdirs() }
+        val stale = File(cacheDir, "receipt-stale.pdf").apply {
+            writeBytes(pdfBytes)
+            setLastModified(System.currentTimeMillis() - 60_000)
+        }
+        val store = ReceiptStore(cacheDir, maxAgeMs = 10_000) { pdfBytes }
+
+        val fresh = store.pdfFile("fresh")
+
+        assertThat(stale.exists()).isFalse()
+        assertThat(fresh.exists()).isTrue()
     }
 }

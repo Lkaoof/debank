@@ -37,7 +37,9 @@ class DocumentsApi(private val caller: ApiCaller) {
     /** Bank-issued certificates from `cx-evolution-api`; the endpoint answers with a bare list. */
     suspend fun bankDocuments(): List<BankDocument> {
         val data = caller.getJson(Endpoints.BANK_DOCUMENTS)
-        return asList(data, "documents", "items", "content").map(::parseBankDocument)
+        return caller.offMain {
+            asList(data, "documents", "items", "content").map(::parseBankDocument)
+        }
     }
 
     /**
@@ -59,8 +61,10 @@ class DocumentsApi(private val caller: ApiCaller) {
             "dateFrom" to isoDateFrom(dateFromMs),
         )
         val data = caller.getJson(Endpoints.STATEMENTS, query = query)
-        val items = requireList(data, Endpoints.STATEMENTS.path, "statements", "items")
-        return items.map { parseAccountStatement(it, accountId) }
+        return caller.offMain {
+            val items = requireList(data, Endpoints.STATEMENTS.path, "statements", "items")
+            items.map { parseAccountStatement(it, accountId) }
+        }
     }
 
     /** Downloads a statement PDF: `GET /v1/statement_file?account=&statementId=`. */

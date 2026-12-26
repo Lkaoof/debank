@@ -1,5 +1,6 @@
 package dev.debank.app.data.payments
 
+import androidx.compose.runtime.Immutable
 import dev.debank.core.model.PreparedPayment
 
 enum class PaymentAttemptStatus(val wire: String) {
@@ -16,7 +17,19 @@ enum class PaymentAttemptStatus(val wire: String) {
     }
 }
 
+enum class PaymentAttemptKind(val wire: String) {
+    TRANSFER("transfer"),
+    QR("qr"),
+    ;
+
+    companion object {
+        fun fromWire(value: String): PaymentAttemptKind =
+            entries.firstOrNull { it.wire == value.trim().lowercase() } ?: TRANSFER
+    }
+}
+
 /** A persisted money-moving attempt; its idempotency key never changes after creation. */
+@Immutable
 data class PaymentAttempt(
     val key: String,
     val createdAtMs: Long,
@@ -39,6 +52,7 @@ data class PaymentAttempt(
     val pendingCodeLength: Int = 0,
     val confirmAttemptsUsed: Int = 0,
     val lastError: String = "",
+    val kind: PaymentAttemptKind = PaymentAttemptKind.TRANSFER,
 )
 
 /** Confirmation-screen summary; [currency] defaults to RUB. */

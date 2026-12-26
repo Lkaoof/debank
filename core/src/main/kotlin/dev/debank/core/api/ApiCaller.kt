@@ -12,6 +12,9 @@ import dev.debank.core.protocol.Pdf
 import dev.debank.core.protocol.buildRequest
 import dev.debank.core.transport.HttpEngine
 import dev.debank.core.transport.HttpResponse
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import java.math.BigDecimal
@@ -22,14 +25,21 @@ data class BytesResponse(
     val contentType: String? = null,
 )
 
-class ApiCaller(val transport: HttpEngine, val sessions: SessionManager) {
+class ApiCaller(
+    val transport: HttpEngine,
+    val sessions: SessionManager,
+    val workDispatcher: CoroutineDispatcher = Dispatchers.Default,
+) {
+    /** Runs CPU-bound response parsing/mapping away from the caller's dispatcher (Main). */
+    suspend fun <T> offMain(block: () -> T): T = withContext(workDispatcher) { block() }
+
     suspend fun getJson(
         endpoint: Endpoint,
         query: Map<String, String> = emptyMap(),
         body: Any? = null,
     ): JsonElement {
         val response = send(endpoint, query, body)
-        return Envelope.unwrap(response.status, response.body)
+        return offMain { Envelope.unwrap(response.status, response.body) }
     }
 
     suspend fun getBytes(

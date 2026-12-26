@@ -1,0 +1,28 @@
+<resources>
+    <string name="ops_title">История</string>
+    <string name="ops_search_placeholder">Поиск по описанию и магазину</string>
+    <string name="ops_period_7">7 дней</string>
+    <string name="ops_period_30">30 дней</string>
+    <string name="ops_period_90">90 дней</string>
+    <string name="ops_period_days">%1$d дней</string>
+    <string name="ops_no_description">Без описания</string>
+    <string name="ops_empty_search_title">Ничего не найдено</string>
+    <string name="ops_empty_search_action">Изменить запрос</string>
+    <string name="ops_empty_period_title">За выбранный период операций нет</string>
+    <string name="ops_empty_period_action">Обновить</string>
+    <string name="ops_error_title">Не удалось загрузить операции</string>
+    <string name="ops_detail_title">Операция</string>
+    <string name="ops_detail_status">Статус</string>
+    <string name="ops_detail_type">Тип</string>
+    <string name="ops_detail_category">Категория</string>
+    <string name="ops_detail_merchant">Магазин/получатель</string>
+    <string name="ops_detail_mcc">MCC</string>
+    <string name="ops_detail_card">Карта</string>
+    <string name="ops_detail_operation_time">Время операции</string>
+    <string name="ops_detail_debiting_time">Время списания</string>
+    <string name="ops_detail_account">Счёт</string>
+    <string name="ops_receipt_label">Чек</string>
+    <string name="ops_receipt_available">Доступен</string>
+    <string name="ops_receipt_unavailable">Чек недоступен</string>
+    <string name="ops_open_receipt">Открыть чек</string>
+</resources>

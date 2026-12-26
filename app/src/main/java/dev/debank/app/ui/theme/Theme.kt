@@ -5,7 +5,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+import dev.debank.app.data.ThemeMode
 
 private val LightColors = lightColorScheme(
     primary = Color(0xFF2F4A6D),
@@ -85,13 +88,82 @@ private val DarkColors = darkColorScheme(
     surfaceContainerLowest = Color(0xFF0C1014),
 )
 
+internal val LightExtendedColors = ExtendedColors(
+    income = Color(0xFF1B6E3A),
+    incomeContainer = Color(0xFFD9F2E1),
+    onIncomeContainer = Color(0xFF0D3B20),
+    expense = LightColors.onSurface,
+    warning = LightColors.secondary,
+    warningContainer = LightColors.secondaryContainer,
+    onWarningContainer = LightColors.onSecondaryContainer,
+    infoContainer = LightColors.primaryContainer,
+    onInfoContainer = LightColors.onPrimaryContainer,
+)
+
+internal val DarkExtendedColors = ExtendedColors(
+    income = Color(0xFF7BD89A),
+    incomeContainer = Color(0xFF1E4A2F),
+    onIncomeContainer = Color(0xFFC9F2D8),
+    expense = DarkColors.onSurface,
+    warning = DarkColors.secondary,
+    warningContainer = DarkColors.secondaryContainer,
+    onWarningContainer = DarkColors.onSecondaryContainer,
+    infoContainer = DarkColors.primaryContainer,
+    onInfoContainer = DarkColors.onPrimaryContainer,
+)
+
+/**
+ * Resolves the effective dark-theme flag from the saved preference and the
+ * system setting. SYSTEM follows [systemDark]; LIGHT/DARK force the mode.
+ */
+fun resolveDarkTheme(mode: ThemeMode, systemDark: Boolean): Boolean = when (mode) {
+    ThemeMode.SYSTEM -> systemDark
+    ThemeMode.LIGHT -> false
+    ThemeMode.DARK -> true
+}
+
+/** Composable convenience overload that reads the system dark setting. */
 @Composable
-fun DebankTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit,
-) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
-        content = content,
-    )
+@ReadOnlyComposable
+fun resolveDarkTheme(mode: ThemeMode): Boolean = resolveDarkTheme(mode, isSystemInDarkTheme())
+
+/**
+ * Application theme. Source-compatible with `DebankTheme { ... }` and
+ * `DebankTheme(darkTheme = true) { ... }`.
+ *
+ * Exposes design tokens via [DebankTheme.colors], [DebankTheme.isDark] and
+ * [LocalDebankColors] / [LocalDebankDarkTheme].
+ */
+object DebankTheme {
+    val colors: ExtendedColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalDebankColors.current
+
+    val isDark: Boolean
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalDebankDarkTheme.current
+
+    @Composable
+    operator fun invoke(
+        darkTheme: Boolean = isSystemInDarkTheme(),
+        themeMode: ThemeMode = ThemeMode.SYSTEM,
+        content: @Composable () -> Unit,
+    ) {
+        val resolvedDark = resolveDarkTheme(themeMode, darkTheme)
+        val colorScheme = if (resolvedDark) DarkColors else LightColors
+        val extendedColors = if (resolvedDark) DarkExtendedColors else LightExtendedColors
+        CompositionLocalProvider(
+            LocalDebankColors provides extendedColors,
+            LocalDebankDarkTheme provides resolvedDark,
+        ) {
+            MaterialTheme(
+                colorScheme = colorScheme,
+                typography = DebankTypography,
+                shapes = DebankShapes,
+                content = content,
+            )
+        }
+    }
 }

@@ -4,11 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.debank.app.data.AccountsRepository
 import dev.debank.app.data.payments.PaymentAttempt
+import dev.debank.app.data.payments.PaymentAttemptKind
 import dev.debank.app.data.payments.PaymentAttemptStatus
 import dev.debank.app.data.payments.PaymentJournal
 import dev.debank.app.data.payments.TransferQuote
 import dev.debank.app.feature.payments.SourceAccountOption
 import dev.debank.app.feature.payments.TransferSummary
+import dev.debank.app.feature.payments.formatMinorInput
 import dev.debank.app.feature.payments.parseRubAmountInput
 import dev.debank.app.util.ErrorMessages
 import dev.debank.core.api.InvalidAmountException
@@ -467,7 +469,7 @@ class QrPaymentViewModel(
         submitJob?.cancel()
         submitJob = viewModelScope.launch {
             try {
-                val attempt = journal.executeTransfer(quote)
+                val attempt = journal.executeTransfer(quote, kind = PaymentAttemptKind.QR)
                 val nextStep = when (attempt.status) {
                     PaymentAttemptStatus.AWAITING_CONFIRMATION -> QrPaymentStep.CODE
                     PaymentAttemptStatus.COMPLETED,
@@ -626,6 +628,41 @@ class QrPaymentViewModel(
                 _state.update { it.copy(submitting = false, error = mapFailure(e)) }
                 submitGate.set(false)
             }
+        }
+    }
+
+    /**
+     * Restores a persisted QR attempt for CODE/RESULT review. Never executes or
+     * retries the payment; the idempotency key stays untouched in [PaymentAttempt].
+     */
+    fun resume(attempt: PaymentAttempt) {
+        val current = _state.value
+        if (current.busy) return
+        val nextStep = if (
+            attempt.status == PaymentAttemptStatus.AWAITING_CONFIRMATION &&
+            attempt.confirmAttemptsUsed < PaymentJournal.MAX_CONFIRM_ATTEMPTS
+        ) {
+            QrPaymentStep.CODE
+        } else {
+            QrPaymentStep.RESULT
+        }
+        _state.update { state ->
+            state.copy(
+                step = nextStep,
+                currentAttempt = attempt,
+                quote = null,
+                amountInput = formatMinorInput(attempt.amountMinor),
+                sourceAccountId = attempt.sourceAccountId.ifBlank { state.sourceAccountId },
+                selectedProvider = state.selectedProvider
+                    ?.takeIf { it.id == attempt.provider }
+                    ?: state.providers.firstOrNull { it.id == attempt.provider },
+                resolving = false,
+                quoting = false,
+                submitting = false,
+                codeInput = "",
+                codeError = null,
+                error = null,
+            )
         }
     }
 

@@ -1,5 +1,8 @@
 package dev.debank.app.data
 
+import androidx.compose.runtime.Immutable
+
+@Immutable
 data class CardView(
     val cardKey: String,
     val accountId: String,
@@ -11,6 +14,7 @@ data class CardView(
     val isVirtual: Boolean,
 )
 
+@Immutable
 data class AccountView(
     val id: String,
     val name: String,
@@ -23,11 +27,13 @@ data class AccountView(
     val updatedAt: Long,
 )
 
+@Immutable
 data class AccountWithCards(
     val account: AccountView,
     val cards: List<CardView>,
 )
 
+@Immutable
 data class OperationView(
     val id: String,
     val accountId: String,

@@ -1,57 +1,42 @@
 package dev.debank.app.feature.qr
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.debank.app.data.payments.PaymentAttemptStatus
-import dev.debank.app.data.payments.PaymentJournal
-import dev.debank.app.feature.payments.TransferSummary
-import dev.debank.app.feature.payments.attemptStatusDescription
-import dev.debank.app.feature.payments.attemptStatusLabel
-import dev.debank.app.feature.payments.formatMinor
+import dev.debank.app.R
+import dev.debank.app.feature.payments.AmountInputField
+import dev.debank.app.feature.payments.PaymentCodeStep
+import dev.debank.app.feature.payments.PaymentConfirmStep
+import dev.debank.app.feature.payments.PaymentFlowScaffold
+import dev.debank.app.feature.payments.PaymentResultView
+import dev.debank.app.feature.payments.SourceAccountOptionList
 import dev.debank.app.qr.QrScannerPanel
+import dev.debank.app.ui.components.InlineLoading
+import dev.debank.app.ui.components.OptionRow
+import dev.debank.app.ui.components.PrimaryButton
+import dev.debank.app.ui.components.RadioOptionRow
+import dev.debank.app.ui.components.SectionHeader
+import dev.debank.app.ui.theme.Dimens
 import dev.debank.core.model.Provider
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QrPaymentScreen(
     viewModel: QrPaymentViewModel,
@@ -70,6 +55,7 @@ fun QrPaymentScreen(
                 QrPaymentStep.RESULT -> onBack()
 
                 QrPaymentStep.RESOLVING -> Unit
+
                 QrPaymentStep.CHOOSE_PROVIDER,
                 QrPaymentStep.FORM,
                 QrPaymentStep.CONFIRM -> viewModel.back()
@@ -82,88 +68,70 @@ fun QrPaymentScreen(
         handleBack()
     }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
-                title = { Text("Оплата по QR") },
-                navigationIcon = {
-                    TextButton(
-                        onClick = handleBack,
-                        enabled = !busy,
-                    ) {
-                        Text("←")
-                    }
-                },
-                actions = {
-                    if (busy) {
-                        CircularProgressIndicator(
-                            modifier = Modifier
-                                .padding(end = 16.dp)
-                                .size(20.dp),
-                            strokeWidth = 2.dp,
-                        )
-                    }
-                },
-            )
+    val title = stringResource(
+        when (state.step) {
+            QrPaymentStep.SCAN -> R.string.flow_scan_qr
+            QrPaymentStep.RESOLVING -> R.string.flow_title_qr_resolving
+            QrPaymentStep.CHOOSE_PROVIDER -> R.string.flow_title_choose_recipient
+            QrPaymentStep.FORM -> R.string.flow_title_qr_payment
+            QrPaymentStep.CONFIRM -> R.string.flow_title_qr_confirm
+            QrPaymentStep.CODE -> R.string.flow_title_code
+            QrPaymentStep.RESULT -> R.string.flow_title_qr_result
         },
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .consumeWindowInsets(padding)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            state.error?.let { error ->
-                ErrorBanner(message = error)
-            }
-            when (state.step) {
-                QrPaymentStep.SCAN -> ScanStep(
-                    state = state,
-                    onQrText = viewModel::onQrText,
-                    onRetry = viewModel::consumeError,
-                )
+    )
 
-                QrPaymentStep.RESOLVING -> ResolvingStep()
+    PaymentFlowScaffold(
+        title = title,
+        onBack = handleBack,
+        busy = busy,
+        step = state.step,
+        stepOrdinal = { it.ordinal },
+        modifier = modifier,
+        error = state.error,
+    ) { step ->
+        when (step) {
+            QrPaymentStep.SCAN -> ScanStep(
+                state = state,
+                onQrText = viewModel::onQrText,
+                onRetry = viewModel::consumeError,
+            )
 
-                QrPaymentStep.CHOOSE_PROVIDER -> ProviderChoiceStep(
-                    state = state,
-                    onSelect = viewModel::selectProvider,
-                )
+            QrPaymentStep.RESOLVING -> ResolvingStep()
 
-                QrPaymentStep.FORM -> QrFormStep(
-                    state = state,
-                    onAmountChange = viewModel::onAmountChange,
-                    onFieldChange = viewModel::onFieldChange,
-                    onSelectNds = viewModel::selectNds,
-                    onSelectAccount = viewModel::selectSourceAccount,
-                    onCalculate = viewModel::requestQuote,
-                )
+            QrPaymentStep.CHOOSE_PROVIDER -> ProviderChoiceStep(
+                state = state,
+                onSelect = viewModel::selectProvider,
+            )
 
-                QrPaymentStep.CONFIRM -> QrConfirmStep(
-                    state = state,
-                    onCancel = viewModel::back,
-                    onConfirm = { viewModel.confirmPayment() },
-                )
+            QrPaymentStep.FORM -> QrFormStep(
+                state = state,
+                onAmountChange = viewModel::onAmountChange,
+                onFieldChange = viewModel::onFieldChange,
+                onSelectNds = viewModel::selectNds,
+                onSelectAccount = viewModel::selectSourceAccount,
+                onCalculate = viewModel::requestQuote,
+            )
 
-                QrPaymentStep.CODE -> QrCodeStep(
-                    state = state,
-                    onCodeChange = viewModel::onCodeChange,
-                    onSubmit = viewModel::submitCode,
-                    onVerify = viewModel::verifyStatus,
-                )
+            QrPaymentStep.CONFIRM -> QrConfirmStep(
+                state = state,
+                onCancel = viewModel::back,
+                onConfirm = { viewModel.confirmPayment() },
+            )
 
-                QrPaymentStep.RESULT -> QrResultStep(
-                    state = state,
-                    onOpenReceipt = onOpenReceipt,
-                    onVerify = viewModel::verifyStatus,
-                    onNewScan = viewModel::reset,
-                )
-            }
+            QrPaymentStep.CODE -> QrCodeStep(
+                state = state,
+                onCodeChange = viewModel::onCodeChange,
+                onSubmit = viewModel::submitCode,
+                onVerify = viewModel::verifyStatus,
+            )
+
+            QrPaymentStep.RESULT -> QrResultStep(
+                state = state,
+                onOpenReceipt = onOpenReceipt,
+                onVerify = viewModel::verifyStatus,
+                onNewScan = viewModel::reset,
+                onExit = onBack,
+            )
         }
     }
 }
@@ -182,19 +150,17 @@ private fun ScanStep(
     )
     if (state.error != null) {
         PrimaryButton(
-            text = "Сканировать снова",
-            loading = false,
-            enabled = true,
+            text = stringResource(R.string.flow_qr_scan_again_action),
             onClick = onRetry,
         )
     }
     Text(
-        text = "Наведите камеру на QR-код квитанции или вставьте текст QR-кода вручную.",
+        text = stringResource(R.string.flow_qr_scan_instruction),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Text(
-        text = "Поддерживаются платёжные QR ГОСТ Р 56042-2014 (ST0001…) и QR, которые распознаёт банк. Неизвестные QR-коды не отправляются в банк.",
+        text = stringResource(R.string.flow_qr_scan_supported),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -202,22 +168,13 @@ private fun ScanStep(
 
 @Composable
 private fun ResolvingStep() {
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 24.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
+            .padding(vertical = Dimens.space3xl),
+        contentAlignment = Alignment.Center,
     ) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(24.dp),
-            strokeWidth = 2.dp,
-        )
-        Spacer(Modifier.width(12.dp))
-        Text(
-            text = "Проверяем QR…",
-            style = MaterialTheme.typography.bodyLarge,
-        )
+        InlineLoading(text = stringResource(R.string.flow_qr_resolving))
     }
 }
 
@@ -227,44 +184,29 @@ private fun ProviderChoiceStep(
     onSelect: (Provider) -> Unit,
 ) {
     val enabled = !state.busy
+    val fallbackName = stringResource(R.string.flow_recipient_fallback)
     Text(
-        text = "Найдено несколько получателей. Выберите, кому выполнить платёж.",
+        text = stringResource(R.string.flow_provider_multiple_explanation),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Dimens.spaceXs),
+    ) {
         for (provider in state.providers) {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = enabled) { onSelect(provider) },
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                tonalElevation = 1.dp,
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = provider.name.ifBlank { provider.id.ifBlank { "Получатель" } },
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        if (provider.name.isNotBlank() && provider.id.isNotBlank()) {
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = provider.id,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
+            val title = provider.name.ifBlank {
+                provider.id.ifBlank { fallbackName }
             }
+            val supporting = provider.id.takeIf {
+                provider.name.isNotBlank() && provider.id.isNotBlank()
+            }
+            OptionRow(
+                title = title,
+                supporting = supporting,
+                enabled = enabled,
+                onClick = { onSelect(provider) },
+            )
         }
     }
 }
@@ -282,31 +224,25 @@ private fun QrFormStep(
     val legal = isLegalProvider(provider)
     val busy = state.busy
     if (provider != null) {
+        val providerName = provider.name.ifBlank { provider.id }
         Text(
             text = if (legal) {
-                "Перевод юридическому лицу по QR. Проверьте реквизиты и укажите назначение платежа."
+                stringResource(R.string.flow_qr_legal_hint)
             } else {
-                "Оплата услуги по QR: ${provider.name.ifBlank { provider.id }}"
+                stringResource(R.string.flow_qr_service_hint, providerName)
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    OutlinedTextField(
+    AmountInputField(
         value = state.amountInput,
         onValueChange = onAmountChange,
-        modifier = Modifier.fillMaxWidth(),
         enabled = !busy,
-        label = { Text("Сумма, ₽") },
-        placeholder = { Text("Например, 1000 или 1000,50") },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Decimal,
-            imeAction = ImeAction.Next,
-        ),
     )
     for (field in state.fields) {
         val label = field.label + if (field.required) " *" else ""
+        val multiline = isQrMultilineField(field, provider)
         OutlinedTextField(
             value = field.value,
             onValueChange = { onFieldChange(field.id, it) },
@@ -318,103 +254,50 @@ private fun QrFormStep(
             } else {
                 null
             },
-            singleLine = field.numeric || field.id != "comment",
+            singleLine = !multiline,
+            minLines = if (multiline) 3 else 1,
+            maxLines = if (multiline) 6 else 1,
             keyboardOptions = KeyboardOptions(
-                keyboardType = if (field.numeric) {
-                    KeyboardType.Number
-                } else {
-                    KeyboardType.Text
-                },
-                imeAction = if (field.numeric) ImeAction.Next else ImeAction.Default,
+                keyboardType = if (field.numeric) KeyboardType.Number else KeyboardType.Text,
+                imeAction = if (multiline) ImeAction.Default else ImeAction.Next,
             ),
         )
     }
     if (legal) {
         Text(
-            text = "НДС",
+            text = stringResource(R.string.flow_qr_nds_title),
+            modifier = Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
         )
-        NdsOptionRow(
-            title = "НДС не облагается",
-            selected = state.nds == UNSET_NDS,
-            enabled = !busy,
-            onClick = { onSelectNds(UNSET_NDS) },
-        )
-        NdsOptionRow(
-            title = "НДС включён",
-            selected = state.nds == INCLUDED_NDS,
-            enabled = !busy,
-            onClick = { onSelectNds(INCLUDED_NDS) },
-        )
-    }
-    Text(
-        text = "Счёт списания",
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-    )
-    if (state.sourceAccounts.isEmpty()) {
-        Text(
-            text = "Нет доступных рублёвых счетов для оплаты.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-        )
-    } else {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (option in state.sourceAccounts) {
-                val selected = option.id == state.sourceAccountId
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(enabled = !busy) { onSelectAccount(option.id) },
-                    shape = MaterialTheme.shapes.medium,
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerLowest
-                    },
-                    tonalElevation = if (selected) 0.dp else 1.dp,
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
-                            selected = selected,
-                            onClick = { onSelectAccount(option.id) },
-                            enabled = !busy,
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = option.name.ifBlank { "Счёт" },
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium,
-                            )
-                            val details = buildString {
-                                append("Баланс: ")
-                                append(formatMinor(option.balanceMinor))
-                                if (option.isCredit) append(" · Кредитный счёт")
-                            }
-                            Text(
-                                text = details,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (option.balanceMinor < 0L) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                            )
-                        }
-                    }
-                }
-            }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Dimens.spaceSm),
+        ) {
+            RadioOptionRow(
+                selected = state.nds == UNSET_NDS,
+                onClick = { onSelectNds(UNSET_NDS) },
+                enabled = !busy,
+                title = stringResource(R.string.flow_qr_nds_unset),
+            )
+            RadioOptionRow(
+                selected = state.nds == INCLUDED_NDS,
+                onClick = { onSelectNds(INCLUDED_NDS) },
+                enabled = !busy,
+                title = stringResource(R.string.flow_qr_nds_included),
+            )
         }
     }
+    SectionHeader(title = stringResource(R.string.flow_source_account_title))
+    SourceAccountOptionList(
+        accounts = state.sourceAccounts,
+        selectedId = state.sourceAccountId,
+        enabled = !busy,
+        onSelect = onSelectAccount,
+        emptyMessage = stringResource(R.string.flow_no_source_accounts_qr),
+    )
     PrimaryButton(
-        text = "Рассчитать комиссию",
+        text = stringResource(R.string.flow_calculate_commission),
         loading = state.quoting,
         enabled = !busy &&
             state.amountInput.isNotBlank() &&
@@ -426,92 +309,21 @@ private fun QrFormStep(
 }
 
 @Composable
-private fun NdsOptionRow(
-    title: String,
-    selected: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick),
-        shape = MaterialTheme.shapes.medium,
-        color = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLowest
-        },
-        tonalElevation = if (selected) 0.dp else 1.dp,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RadioButton(
-                selected = selected,
-                onClick = onClick,
-                enabled = enabled,
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-    }
-}
-
-@Composable
 private fun QrConfirmStep(
     state: QrPaymentUiState,
     onCancel: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    val summary = state.summary
-    if (state.quote == null || summary == null) {
-        Text(
-            text = "Расчёт комиссии недоступен. Вернитесь назад и попробуйте снова.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-        )
-        OutlinedButton(
-            onClick = onCancel,
-            enabled = !state.submitting,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp),
-        ) {
-            Text("Назад")
-        }
-        return
-    }
-    Text(
-        text = "Проверьте детали оплаты",
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
+    PaymentConfirmStep(
+        summary = state.summary,
+        quoteReady = state.quote != null,
+        submitting = state.submitting,
+        headline = stringResource(R.string.flow_confirm_payment_headline),
+        confirmLabel = stringResource(R.string.flow_confirm_continue),
+        providerLabel = stringResource(R.string.flow_summary_payment_method),
+        onChange = onCancel,
+        onConfirm = onConfirm,
     )
-    QrSummaryCard(
-        summary = summary,
-        note = "Оплата выполняется после подтверждения. Повторная отправка не выполняется автоматически.",
-    )
-    PrimaryButton(
-        text = "Подтвердить оплату",
-        loading = state.submitting,
-        enabled = !state.submitting,
-        onClick = onConfirm,
-    )
-    OutlinedButton(
-        onClick = onCancel,
-        enabled = !state.submitting,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(52.dp),
-    ) {
-        Text("Отменить")
-    }
 }
 
 @Composable
@@ -521,71 +333,21 @@ private fun QrCodeStep(
     onSubmit: () -> Unit,
     onVerify: () -> Unit,
 ) {
-    val attempt = state.currentAttempt
-    val summary = state.summary
-    val exhausted = state.codeAttemptsExhausted
-    val codeLength = attempt?.pendingCodeLength?.takeIf { it > 0 } ?: 0
-    val hint = if (codeLength > 0) {
-        "Введите код из СМС или push-уведомления ($codeLength цифр)."
-    } else {
-        "Введите код из СМС или push-уведомления."
-    }
-    Text(
-        text = "Подтверждение оплаты",
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
+    PaymentCodeStep(
+        headline = stringResource(R.string.flow_code_confirm_payment),
+        summary = state.summary,
+        codeInput = state.codeInput,
+        onCodeChange = onCodeChange,
+        codeError = state.codeError,
+        attemptsRemaining = state.attemptsRemaining,
+        exhausted = state.codeAttemptsExhausted,
+        submitting = state.submitting,
+        codeLength = state.currentAttempt?.pendingCodeLength?.takeIf { it > 0 } ?: 0,
+        onSubmit = onSubmit,
+        onVerify = onVerify,
+        providerLabel = stringResource(R.string.flow_summary_payment_method),
+        exhaustedMessage = stringResource(R.string.flow_code_exhausted_payment),
     )
-    if (summary != null) {
-        QrSummaryCard(summary = summary)
-    }
-    Text(
-        text = hint,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Text(
-        text = "Осталось попыток: ${state.attemptsRemaining} из ${PaymentJournal.MAX_CONFIRM_ATTEMPTS}",
-        style = MaterialTheme.typography.bodySmall,
-        color = if (exhausted) {
-            MaterialTheme.colorScheme.error
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-    )
-    OutlinedTextField(
-        value = state.codeInput,
-        onValueChange = onCodeChange,
-        modifier = Modifier.fillMaxWidth(),
-        enabled = !state.submitting && !exhausted,
-        label = { Text("Код подтверждения") },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.NumberPassword,
-            imeAction = ImeAction.Done,
-        ),
-        keyboardActions = KeyboardActions(
-            onDone = {
-                if (!state.submitting && !exhausted && state.codeInput.isNotBlank()) onSubmit()
-            },
-        ),
-    )
-    state.codeError?.let { message ->
-        ErrorBanner(message = message)
-    }
-    PrimaryButton(
-        text = "Подтвердить код",
-        loading = state.submitting && !exhausted,
-        enabled = !state.submitting && !exhausted && state.codeInput.isNotBlank(),
-        onClick = onSubmit,
-    )
-    if (exhausted) {
-        PrimaryButton(
-            text = "Проверить статус",
-            loading = state.submitting,
-            enabled = !state.submitting,
-            onClick = onVerify,
-        )
-    }
 }
 
 @Composable
@@ -594,244 +356,18 @@ private fun QrResultStep(
     onOpenReceipt: (String) -> Unit,
     onVerify: () -> Unit,
     onNewScan: () -> Unit,
+    onExit: () -> Unit,
 ) {
-    val attempt = state.currentAttempt
-    val summary = state.summary
-    if (attempt == null) {
-        Text(
-            text = "Нет данных об операции.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        PrimaryButton(
-            text = "Сканировать QR",
-            loading = false,
-            enabled = !state.submitting,
-            onClick = onNewScan,
-        )
-        return
-    }
-    val status = attempt.status
-    val statusColor = when (status) {
-        PaymentAttemptStatus.COMPLETED -> MaterialTheme.colorScheme.primary
-        PaymentAttemptStatus.AWAITING_CONFIRMATION -> MaterialTheme.colorScheme.primary
-        PaymentAttemptStatus.FAILED -> MaterialTheme.colorScheme.error
-        PaymentAttemptStatus.UNKNOWN -> MaterialTheme.colorScheme.error
-        PaymentAttemptStatus.EXECUTING -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    val pending = status == PaymentAttemptStatus.UNKNOWN ||
-        status == PaymentAttemptStatus.EXECUTING ||
-        status == PaymentAttemptStatus.AWAITING_CONFIRMATION
-    val paymentId = attempt.paymentId.orEmpty().trim()
-    val lastError = attempt.lastError.orEmpty().trim()
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        tonalElevation = 1.dp,
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = attemptStatusLabel(status),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = statusColor,
-            )
-            Text(
-                text = attemptStatusDescription(status),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            if (pending) {
-                Text(
-                    text = "Не создавайте новый платёж — сначала проверьте статус.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            if (paymentId.isNotEmpty()) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Номер платежа",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = paymentId,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-            if (lastError.isNotEmpty()) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Ошибка",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = lastError,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-        }
-    }
-    if (summary != null) {
-        QrSummaryCard(summary = summary)
-    }
-    if (status == PaymentAttemptStatus.COMPLETED && paymentId.isNotEmpty()) {
-        Button(
-            onClick = { onOpenReceipt(paymentId) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp),
-            enabled = !state.submitting,
-        ) {
-            Text("Чек")
-        }
-    }
-    if (pending) {
-        PrimaryButton(
-            text = "Проверить статус",
-            loading = state.submitting,
-            enabled = !state.submitting,
-            onClick = onVerify,
-        )
-    }
-    if (status == PaymentAttemptStatus.COMPLETED || status == PaymentAttemptStatus.FAILED) {
-        OutlinedButton(
-            onClick = onNewScan,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp),
-            enabled = !state.submitting,
-        ) {
-            Text("Сканировать ещё раз")
-        }
-    }
-}
-
-@Composable
-private fun QrSummaryCard(
-    summary: TransferSummary,
-    note: String? = null,
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        tonalElevation = 1.dp,
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SummaryRow("Получатель", summary.recipientLabel.ifBlank { "—" })
-            if (summary.recipientPhone.isNotBlank()) {
-                SummaryRow("Телефон", summary.recipientPhone)
-            }
-            if (summary.provider.isNotBlank()) {
-                SummaryRow("Способ оплаты", summary.provider)
-            }
-            SummaryRow("Счёт списания", summary.sourceAccountName.ifBlank { "—" })
-            HorizontalDivider()
-            SummaryRow("Сумма", formatMinor(summary.amountMinor, summary.currency))
-            SummaryRow("Комиссия", formatMinor(summary.commissionMinor, summary.currency))
-            SummaryRow(
-                label = "Итого",
-                value = formatMinor(summary.totalMinor, summary.currency),
-                emphasized = true,
-            )
-            if (note != null) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = note,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SummaryRow(
-    label: String,
-    value: String,
-    emphasized: Boolean = false,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.width(12.dp))
-        Text(
-            text = value,
-            style = if (emphasized) {
-                MaterialTheme.typography.titleMedium
-            } else {
-                MaterialTheme.typography.bodyMedium
-            },
-            fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Medium,
-            textAlign = TextAlign.End,
-        )
-    }
-}
-
-@Composable
-private fun ErrorBanner(message: String) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.errorContainer,
-    ) {
-        Text(
-            text = message,
-            modifier = Modifier.padding(12.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-            fontWeight = FontWeight.Medium,
-        )
-    }
-}
-
-@Composable
-private fun PrimaryButton(
-    text: String,
-    loading: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(52.dp),
-        enabled = enabled,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            if (loading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    color = LocalContentColor.current,
-                    strokeWidth = 2.dp,
-                )
-                Spacer(Modifier.size(8.dp))
-            }
-            Text(text)
-        }
-    }
+    PaymentResultView(
+        attempt = state.currentAttempt,
+        summary = state.summary,
+        submitting = state.submitting,
+        onOpenReceipt = onOpenReceipt,
+        onVerify = onVerify,
+        newActionLabel = stringResource(R.string.flow_scan_again),
+        onNewAction = onNewScan,
+        providerLabel = stringResource(R.string.flow_summary_payment_method),
+        onExit = onExit,
+        exhaustedMessage = stringResource(R.string.flow_code_exhausted_payment),
+    )
 }

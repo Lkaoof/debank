@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Payments screen -->
+    <string name="pay_title">Платежи</string>
+    <string name="pay_transfer_action">Перевод по телефону</string>
+    <string name="pay_qr_action">Оплата по QR</string>
+
+    <!-- Active and failed attempts -->
+    <string name="pay_active_title">Активные платежи</string>
+    <string name="pay_continue_confirm">Продолжить подтверждение</string>
+    <string name="pay_check_status">Проверить статус</string>
+    <string name="pay_updated">Обновлено: %1$s</string>
+    <string name="pay_recipient_fallback">Получатель</string>
+    <string name="pay_kind_qr">Оплата по QR</string>
+    <string name="pay_kind_transfer">Перевод по телефону</string>
+    <string name="pay_status_executing">Исполняется</string>
+    <string name="pay_status_awaiting">Ожидает подтверждения</string>
+    <string name="pay_status_completed">Готово</string>
+    <string name="pay_status_failed">Платёж не выполнен</string>
+    <string name="pay_status_unknown">Статус неизвестен</string>
+    <string name="pay_unknown_warning">Не создавайте новый платёж — сначала проверьте статус.</string>
+    <string name="pay_failed_title">Неуспешные попытки</string>
+    <string name="pay_failed_hide">Скрыть</string>
+    <string name="pay_failed_show">Показать</string>
+
+    <!-- Transfers -->
+    <string name="pay_transfers_title">Переводы</string>
+    <string name="pay_refresh">Обновить</string>
+    <string name="pay_refreshing">Обновляем…</string>
+    <string name="pay_transfers_empty_title">Переводов пока нет</string>
+    <string name="pay_transfers_empty_text">Переводы появятся здесь после первой операции.</string>
+    <string name="pay_transfer_fallback">Перевод</string>
+
+    <!-- Receipts -->
+    <string name="pay_receipts_title">Чеки</string>
+    <string name="pay_receipts_empty_title">Чеков пока нет</string>
+    <string name="pay_receipts_empty_text">Чеки появятся здесь после первого платежа в приложении.</string>
+    <string name="pay_receipt_row_title">Чек</string>
+    <string name="pay_receipt_unavailable">Чек недоступен</string>
+
+    <!-- Bank documents and statements -->
+    <string name="pay_documents_title">Справки и выписки</string>
+    <string name="pay_documents_load">Загрузить</string>
+    <string name="pay_documents_loading">Загружаем…</string>
+    <string name="pay_documents_hint">Загрузите справки и выписки…</string>
+    <string name="pay_documents_bank_caption">Справки банка</string>
+    <string name="pay_documents_statements_caption">Выписки</string>
+    <string name="pay_documents_empty">Справок и выписок не найдено.</string>
+    <string name="pay_documents_error">Справки: %1$s</string>
+    <string name="pay_statements_error">Выписки: %1$s</string>
+    <string name="pay_document_fallback">Документ</string>
+    <string name="pay_statement_fallback">Выписка по счёту</string>
+    <string name="pay_operations_count">Операций: %1$d</string>
+    <string name="pay_download">Скачать</string>
+    <string name="pay_downloading">Скачиваем PDF…</string>
+
+    <!-- Transfer detail -->
+    <string name="pay_detail_title">Перевод</string>
+    <string name="pay_detail_status">Статус</string>
+    <string name="pay_detail_time">Время</string>
+    <string name="pay_detail_category">Категория</string>
+    <string name="pay_detail_recipient">Получатель</string>
+    <string name="pay_detail_card">Карта</string>
+    <string name="pay_detail_receipt_note">Чек запрашивается у банка по платёжной операции. Если банк не хранит чек, загрузка не удастся.</string>
+    <string name="pay_detail_receipt_unavailable">Чек по этой операции недоступен.</string>
+    <string name="pay_open_receipt">Открыть чек</string>
+
+    <!-- PDF sheet messages -->
+    <string name="pay_open_pdf_failed">Не удалось открыть PDF</string>
+    <string name="pay_share_pdf_failed">Не удалось поделиться PDF</string>
+    <string name="pay_save_pdf_failed">Не удалось сохранить PDF</string>
+    <string name="pay_saved_to_downloads">Сохранено в Загрузки: %1$s</string>
+</resources>

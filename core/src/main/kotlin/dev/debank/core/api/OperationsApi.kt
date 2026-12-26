@@ -12,11 +12,13 @@ class OperationsApi(private val caller: ApiCaller) {
             "end" to period.endMs.toString(),
         )
         val data = caller.getJson(Endpoints.OPERATIONS, query = query)
-        val operations = asList(data).map(::parseOperation)
-        return if (accountId != null) {
-            operations.filter { it.account == accountId }
-        } else {
-            operations
+        return caller.offMain {
+            val operations = asList(data).map(::parseOperation)
+            if (accountId != null) {
+                operations.filter { it.account == accountId }
+            } else {
+                operations
+            }
         }
     }
 }

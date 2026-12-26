@@ -30,8 +30,10 @@ class RecipientsApi(private val caller: ApiCaller) {
             query["gapBanks"] = "true"
         }
         val data = caller.getJson(Endpoints.RECIPIENT_REQUISITES, query = query)
-        val items = requireList(data, Endpoints.RECIPIENT_REQUISITES.path)
-        return parseRecipients(items, pointer)
+        return caller.offMain {
+            val items = requireList(data, Endpoints.RECIPIENT_REQUISITES.path)
+            parseRecipients(items, pointer)
+        }
     }
 
     companion object {

@@ -1,0 +1,138 @@
+<resources>
+    <!-- Settings root -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_section_appearance">Оформление</string>
+    <string name="settings_theme">Тема</string>
+    <string name="settings_theme_system">Системная</string>
+    <string name="settings_theme_light">Светлая</string>
+    <string name="settings_theme_dark">Тёмная</string>
+    <string name="settings_hide_balances">Скрывать суммы</string>
+    <string name="settings_hide_balances_supporting">Суммы будут скрыты за ••••; нажмите на сумму или глазик на главной, чтобы показать. Это не защита от доступа к устройству.</string>
+    <string name="settings_animations">Анимации</string>
+    <string name="settings_animations_system">Как в системе</string>
+    <string name="settings_animations_reduced">Уменьшенные</string>
+
+    <string name="settings_section_interface">Интерфейс</string>
+    <string name="settings_interface_row">Интерфейс</string>
+    <string name="settings_interface_summary">Вкладки, разделы, счета, крупный баланс и параметры</string>
+
+    <string name="settings_section_security">Безопасность</string>
+    <string name="settings_app_lock">Блокировка приложения</string>
+    <string name="settings_app_lock_supporting">Биометрия или PIN/пароль устройства при запуске и после выбранной задержки в фоне.</string>
+    <string name="settings_app_lock_unavailable">На устройстве не настроен экран блокировки — функция недоступна.</string>
+    <string name="settings_app_lock_delay_note">Включение не блокирует текущий экран сразу — блокировка сработает после сворачивания или при следующем запуске.</string>
+    <string name="settings_app_lock_delay_title">Блокировать через</string>
+    <string name="settings_delay_immediate">Сразу</string>
+    <string name="settings_delay_30s">30 секунд</string>
+    <string name="settings_delay_60s">1 минута</string>
+    <string name="settings_delay_300s">5 минут</string>
+
+    <string name="settings_section_data">Данные</string>
+    <string name="settings_data_explanation">Кэш хранит загруженные счета, карты, историю операций, PDF и чеки только на устройстве и ускоряет запуск без сети.</string>
+    <string name="settings_clear_cache">Очистить кэш</string>
+    <string name="settings_clear_cache_dialog_title">Очистить кэш?</string>
+    <string name="settings_clear_cache_dialog_text">Будут удалены кэш счетов и карт, кэш истории операций, скачанные PDF и чеки. Настройки, сессия и журнал платежей сохранятся.</string>
+    <string name="settings_clear_cache_confirm">Очистить</string>
+    <string name="settings_clear_cache_done">Кэш очищен</string>
+    <string name="settings_clear_cache_failed">Не удалось очистить кэш</string>
+
+    <string name="settings_section_session">Сессия</string>
+    <string name="settings_session_status">Статус</string>
+    <string name="settings_session_active">Активна</string>
+    <string name="settings_session_inactive">Не активна</string>
+    <string name="settings_session_device">Устройство</string>
+    <string name="settings_session_token">Токен получен</string>
+    <string name="settings_logout">Выйти</string>
+    <string name="settings_logout_note">Выход выполняется только на этом устройстве: данные сессии удаляются локально, кэш и настройки остаются. Серверная сессия не отзывается.</string>
+    <string name="settings_logout_dialog_title">Выйти из аккаунта?</string>
+    <string name="settings_logout_dialog_text">Локальная сессия будет удалена с этого устройства. Кэш операций и настройки сохранятся. Выход выполняется только на этом устройстве.</string>
+
+    <string name="settings_section_about">О приложении</string>
+    <string name="settings_about_app">Приложение</string>
+    <string name="settings_about_app_name">debank</string>
+    <string name="settings_about_version">Версия</string>
+    <string name="settings_about_disclaimer">Неофициальный клиент для личного использования. Не связан с Т-Банком и не одобрен им.</string>
+    <string name="settings_about_certificates">Сертификаты: Russian Trusted Root CA, Russian Trusted Sub CA (2024) и Russian Trusted Sub CA (2022). Цепочка проверена 25.12.2026.</string>
+    <string name="settings_about_licenses">Лицензии и уведомления</string>
+    <string name="settings_about_licenses_supporting">Сторонние библиотеки и тексты лицензий</string>
+
+    <string name="settings_error_load">Не удалось загрузить настройки.</string>
+    <string name="settings_error_save">Не удалось сохранить настройку.</string>
+    <string name="settings_quick_actions_invariant">Хотя бы одно действие или вкладка «Платежи» должны оставаться доступными</string>
+    <string name="settings_reset_interface_done">Настройки интерфейса сброшены</string>
+
+    <!-- Interface customization subpage -->
+    <string name="settings_interface_title">Интерфейс</string>
+    <string name="settings_custom_tabs_section">Нижняя панель</string>
+    <string name="settings_custom_home_section">Главный экран</string>
+    <string name="settings_custom_home_note">Уведомления о платежах и ошибки всегда показываются сверху</string>
+    <string name="settings_custom_quick_actions">Быстрые действия</string>
+    <string name="settings_custom_parameters">Параметры</string>
+    <string name="settings_custom_recent_limit">Операций на главной</string>
+    <string name="settings_custom_default_period">Период истории по умолчанию</string>
+    <string name="settings_custom_recent_3">3 операции</string>
+    <string name="settings_custom_recent_5">5 операций</string>
+    <string name="settings_custom_recent_10">10 операций</string>
+    <string name="settings_custom_recent_20">20 операций</string>
+    <string name="settings_custom_period_7">7 дней</string>
+    <string name="settings_custom_period_30">30 дней</string>
+    <string name="settings_custom_period_90">90 дней</string>
+    <string name="settings_custom_accounts">Счета на главной</string>
+    <string name="settings_custom_accounts_empty">Счета появятся после загрузки</string>
+    <string name="settings_account_fallback">Счёт</string>
+    <string name="settings_custom_accounts_hidden_count">Скрыто счетов: %1$d</string>
+    <string name="settings_custom_accounts_note">Порядок применяется к списку счетов на главном экране. Скрытые счета не показываются на Главной и не учитываются в общем и крупном балансе, но остаются доступны для переводов и платежей. При сбросе возвращается серверный порядок.</string>
+
+    <string name="settings_custom_focus_section">Крупный баланс</string>
+    <string name="settings_custom_focus_note">Что показывать крупно в блоке баланса на главном экране.</string>
+    <string name="settings_custom_focus_title">Баланс на главной</string>
+    <string name="settings_custom_focus_total">Общий баланс</string>
+    <string name="settings_custom_focus_total_supporting">Сумма по всем видимым счетам</string>
+    <string name="settings_custom_focus_account_hidden">Счёт скрыт на главной</string>
+
+    <string name="settings_custom_display_section">Отображение на главной</string>
+    <string name="settings_custom_account_style">Стиль карточек счетов</string>
+    <string name="settings_custom_account_style_detailed">Подробные</string>
+    <string name="settings_custom_account_style_detailed_supporting">Иконка, тип, валюта и баланс каждого счёта</string>
+    <string name="settings_custom_account_style_compact">Компактные</string>
+    <string name="settings_custom_account_style_compact_supporting">Название и баланс в одну строку</string>
+    <string name="settings_custom_show_cards">Показывать привязанные карты</string>
+    <string name="settings_custom_show_cards_supporting">Карты под счетами на главном экране</string>
+    <string name="settings_custom_card_art">Рисунок на картах</string>
+    <string name="settings_custom_card_art_supporting">Цветные карточки с иконкой чипа и бесконтактной оплаты</string>
+    <string name="settings_custom_operation_category">Показывать категории операций</string>
+    <string name="settings_custom_operation_category_supporting">Категории в списке последних операций на главной</string>
+
+    <string name="settings_custom_reset">Сбросить настройки интерфейса</string>
+    <string name="settings_custom_reset_dialog_title">Сбросить настройки интерфейса?</string>
+    <string name="settings_custom_reset_dialog_text">Порядок вкладок, разделов, счетов и быстрых действий, скрытые элементы, скрытие и свёрнутость счетов, скрытые балансы на главной, выбор крупного баланса, стиль карточек счетов, рисунок на картах, категории операций, лимит операций и период истории вернутся к значениям по умолчанию. Тема, приватность, безопасность и анимации не изменятся.</string>
+    <string name="settings_custom_reset_confirm">Сбросить</string>
+    <string name="settings_custom_mandatory">Обязательный раздел</string>
+    <string name="settings_custom_move_up">Переместить выше</string>
+    <string name="settings_custom_move_down">Переместить ниже</string>
+    <string name="settings_custom_visibility_cd">Показывать: %1$s</string>
+
+    <string name="settings_tab_home">Главная</string>
+    <string name="settings_tab_history">История</string>
+    <string name="settings_tab_payments">Платежи</string>
+    <string name="settings_tab_settings">Настройки</string>
+
+    <string name="settings_home_section_balance">Баланс</string>
+    <string name="settings_home_section_actions">Действия</string>
+    <string name="settings_home_section_accounts">Счета</string>
+    <string name="settings_home_section_recent">Последние операции</string>
+    <string name="settings_home_section_updated">Обновлено</string>
+
+    <string name="settings_quick_transfer">Перевод</string>
+    <string name="settings_quick_transfer_supporting">Быстрый перевод по номеру телефона</string>
+    <string name="settings_quick_qr">Оплата по QR</string>
+    <string name="settings_quick_qr_supporting">Оплата по QR-коду</string>
+
+    <!-- License notices subpage -->
+    <string name="settings_licenses_title">Лицензии</string>
+    <string name="settings_licenses_intro">debank — неофициальный клиент для личного использования. Не связан с Т-Банком и не одобрен им.</string>
+    <string name="settings_licenses_libraries_note">Приложение использует следующие сторонние библиотеки. Полные тексты лицензий и уведомления об авторских правах приведены ниже.</string>
+    <string name="settings_licenses_apache_title">Apache License 2.0</string>
+    <string name="settings_licenses_version">Версия: %1$s</string>
+    <string name="settings_licenses_disclaimer">Все товарные знаки и логотипы принадлежат их правообладателям. Тексты лицензий приведены в ознакомительных целях без изменений.</string>
+</resources>

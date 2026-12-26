@@ -170,6 +170,8 @@ class MappersTest {
         assertThat(entity.cardMasked).isEqualTo("**** 5678")
         assertThat(entity.operationTimeMs).isEqualTo(1000L)
         assertThat(entity.debitingTimeMs).isEqualTo(900L)
+        assertThat(entity.effectiveTimeMs).isEqualTo(1000L)
+        assertThat(entity.isTransfer).isFalse()
         assertThat(entity.hasReceipt).isTrue()
         assertThat(entity.rawJson).doesNotContain("5536")
         assertThat(entity.rawJson).contains("**** 5678")
@@ -224,6 +226,7 @@ class MappersTest {
         assertThat(entity.hasReceipt).isTrue()
         assertThat(entity.mcc).isEmpty()
         assertThat(entity.categoryName).isEmpty()
+        assertThat(entity.effectiveTimeMs).isEqualTo(2000L)
         assertThat(entity.toView().timeMs).isEqualTo(2000L)
         assertThat(entity.toView().isDebit).isFalse()
 
@@ -239,6 +242,36 @@ class MappersTest {
         assertThat(empty.currency).isEqualTo("USD")
         assertThat(empty.amountMinor).isEqualTo(100L)
         assertThat(empty.operationTimeMs).isNull()
+        assertThat(empty.effectiveTimeMs).isNull()
         assertThat(empty.toView().timeMs).isNull()
+    }
+
+    @Test
+    fun `transfer flag is stored at mapping time`() {
+        val transfer = Operation(
+            id = "op-4",
+            account = "acc-1",
+            type = "Debit",
+            description = "Оплата",
+            category = Category(id = "c", name = "Покупки"),
+            raw = buildJsonObject { put("workflowType", "TinkoffInner") },
+        ).toEntity(updatedAt = 1L)
+        assertThat(transfer.isTransfer).isTrue()
+
+        val label = Operation(
+            id = "op-5",
+            account = "acc-1",
+            type = "Debit",
+            description = "Исходящий перевод",
+        ).toEntity(updatedAt = 1L)
+        assertThat(label.isTransfer).isTrue()
+
+        val incoming = Operation(
+            id = "op-6",
+            account = "acc-1",
+            type = "Credit",
+            description = "Перевод",
+        ).toEntity(updatedAt = 1L)
+        assertThat(incoming.isTransfer).isFalse()
     }
 }

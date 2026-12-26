@@ -28,5 +28,10 @@ secrets/
 session-*.md
 Screen-*.png
 
+# Internal local-only notes/instructions (keep locally, never publish)
+.sessions/
+
+AGENTS.md
+
 # OS
 .DS_Store
