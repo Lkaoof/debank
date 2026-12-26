@@ -211,59 +211,66 @@ private fun LoginStepContent(
     onBackToPhone: () -> Unit,
     onRestart: () -> Unit,
 ) {
-    when (step) {
-        LoginStep.PHONE -> PhoneStep(
-            state = state,
-            onPhoneChange = onPhoneChange,
-            onStartLogin = onStartLogin,
-        )
+    // Must emit a single layout node: AnimatedContent lays out its content in a Box,
+    // so multiple top-level siblings (field, spacer, button) would overlap.
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        when (step) {
+            LoginStep.PHONE -> PhoneStep(
+                state = state,
+                onPhoneChange = onPhoneChange,
+                onStartLogin = onStartLogin,
+            )
 
-        LoginStep.OTP -> InputStep(
-            state = state,
-            label = stringResource(R.string.auth_otp_label),
-            keyboardType = KeyboardType.NumberPassword,
-            buttonText = stringResource(R.string.auth_confirm),
-            onInputChange = onInputChange,
-            onSubmit = onSubmit,
-            onBackToPhone = onBackToPhone,
-        )
+            LoginStep.OTP -> InputStep(
+                state = state,
+                label = stringResource(R.string.auth_otp_label),
+                keyboardType = KeyboardType.NumberPassword,
+                buttonText = stringResource(R.string.auth_confirm),
+                onInputChange = onInputChange,
+                onSubmit = onSubmit,
+                onBackToPhone = onBackToPhone,
+            )
 
-        LoginStep.TOTP -> InputStep(
-            state = state,
-            label = stringResource(R.string.auth_totp_label),
-            keyboardType = KeyboardType.NumberPassword,
-            buttonText = stringResource(R.string.auth_confirm),
-            onInputChange = onInputChange,
-            onSubmit = onSubmit,
-            onBackToPhone = onBackToPhone,
-        )
+            LoginStep.TOTP -> InputStep(
+                state = state,
+                label = stringResource(R.string.auth_totp_label),
+                keyboardType = KeyboardType.NumberPassword,
+                buttonText = stringResource(R.string.auth_confirm),
+                onInputChange = onInputChange,
+                onSubmit = onSubmit,
+                onBackToPhone = onBackToPhone,
+            )
 
-        LoginStep.PASSWORD -> InputStep(
-            state = state,
-            label = stringResource(R.string.auth_password_label),
-            keyboardType = KeyboardType.Password,
-            buttonText = stringResource(R.string.auth_sign_in),
-            onInputChange = onInputChange,
-            onSubmit = onSubmit,
-            onBackToPhone = onBackToPhone,
-        )
+            LoginStep.PASSWORD -> InputStep(
+                state = state,
+                label = stringResource(R.string.auth_password_label),
+                keyboardType = KeyboardType.Password,
+                buttonText = stringResource(R.string.auth_sign_in),
+                onInputChange = onInputChange,
+                onSubmit = onSubmit,
+                onBackToPhone = onBackToPhone,
+            )
 
-        LoginStep.PIN -> InputStep(
-            state = state,
-            label = stringResource(R.string.auth_pin_label),
-            keyboardType = KeyboardType.NumberPassword,
-            buttonText = stringResource(R.string.auth_confirm),
-            onInputChange = onInputChange,
-            onSubmit = onSubmit,
-            onBackToPhone = onBackToPhone,
-        )
+            LoginStep.PIN -> InputStep(
+                state = state,
+                label = stringResource(R.string.auth_pin_label),
+                keyboardType = KeyboardType.NumberPassword,
+                buttonText = stringResource(R.string.auth_confirm),
+                onInputChange = onInputChange,
+                onSubmit = onSubmit,
+                onBackToPhone = onBackToPhone,
+            )
 
-        LoginStep.PROGRESS -> ProgressStep()
+            LoginStep.PROGRESS -> ProgressStep()
 
-        LoginStep.UNSUPPORTED -> UnsupportedStep(
-            state = state,
-            onRestart = onRestart,
-        )
+            LoginStep.UNSUPPORTED -> UnsupportedStep(
+                state = state,
+                onRestart = onRestart,
+            )
+        }
     }
 }
 
