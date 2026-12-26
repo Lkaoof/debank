@@ -34,7 +34,7 @@ const val MotionFastMs = Motion.Fast
 const val MotionShortMs = Motion.Short
 const val MotionMediumMs = Motion.Medium
 
-/** Lowercase aliases matching the token names in design guidelines */
+/** Lowercase aliases for the motion token names. */
 const val motionFast = Motion.Fast
 const val motionShort = Motion.Short
 const val motionMedium = Motion.Medium

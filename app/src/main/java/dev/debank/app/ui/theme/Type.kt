@@ -8,7 +8,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * System-font typography scale from design guidelines
+ * System-font typography scale.
  * Screens should use `MaterialTheme.typography.*` slots instead of inline weights.
  */
 val DebankTypography = Typography(

@@ -19,5 +19,5 @@ data class AmountMaskState(
 
 val LocalAmountMask = compositionLocalOf { AmountMaskState() }
 
-/** Alias matching the design guidelines naming for the same privacy-mask local. */
+/** Alias for the same privacy-mask local. */
 val LocalPrivacyMask = LocalAmountMask

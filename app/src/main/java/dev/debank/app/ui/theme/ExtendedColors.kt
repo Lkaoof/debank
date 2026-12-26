@@ -41,7 +41,7 @@ data class ExtendedColors(
     val info: Color get() = onInfoContainer
 }
 
-/** Compatibility alias matching design guidelines naming. */
+/** Compatibility alias for extended colors. */
 typealias DebankExtendedColors = ExtendedColors
 
 val LocalDebankColors = staticCompositionLocalOf { LightExtendedColors }
