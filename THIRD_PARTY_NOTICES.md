@@ -17,7 +17,8 @@ repository; golden fixtures contain synthetic identifiers and scrubbed payloads.
 | [`bratushkadan/tbank-mobile`](https://github.com/bratushkadan/tbank-mobile) | MIT |
 | [`jfk9w-go/tbank-api`](https://github.com/jfk9w-go/tbank-api) | MIT |
 
-MIT License (applies to the reference works above):
+MIT License (applies to the reference works above; copyright notices and full
+license texts are retained in the linked upstream repositories):
 
 > Permission is hereby granted, free of charge, to any person obtaining a copy
 > of this software and associated documentation files (the "Software"), to deal
