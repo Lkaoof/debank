@@ -10,6 +10,21 @@ Native Kotlin + Jetpack Compose, no ads, no analytics, no telemetry, no bloat.
 > account, at your own risk, and under the terms of the MIT license (no warranty).
 > No T-Bank trademarks, logos, or app assets are included.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/home-light.png" width="240" alt="Home screen, light theme" /><br /><sub>Home · light</sub></td>
+    <td align="center"><img src="screenshots/operations-light.png" width="240" alt="Operations history" /><br /><sub>Operations</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/payments-light.png" width="240" alt="Payments, transfers and receipts" /><br /><sub>Payments and receipts</sub></td>
+    <td align="center"><img src="screenshots/home-dark.png" width="240" alt="Home screen, dark theme" /><br /><sub>Home · dark</sub></td>
+  </tr>
+</table>
+
+<sub>All screenshots use synthetic demo data.</sub>
+
 ## Features
 
 - **Cards and accounts** — total balance, accounts, attached cards, offline cache
