@@ -9,9 +9,9 @@ data class LicenseEntry(
 )
 
 /**
- * Runtime third-party libraries actually bundled in the release APK (see
- * `README.md` §8). Keep this list in sync with `app/build.gradle.kts`
- * and `gradle/libs.versions.toml`; test-only libraries are not listed.
+ * Runtime third-party libraries actually bundled in the release APK. Keep this
+ * list in sync with `app/build.gradle.kts` and `gradle/libs.versions.toml`;
+ * test-only libraries are not listed.
  */
 val thirdPartyLicenses: List<LicenseEntry> = listOf(
     LicenseEntry(

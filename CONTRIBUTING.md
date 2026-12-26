@@ -5,8 +5,8 @@ an undocumented API, so correctness and safety matter more than feature count.
 
 ## Before you start
 
-- Read [`README.md`](README.md) — especially the protocol section,
-  architecture, payment state machine, testing strategy, and runbooks.
+- Review the protocol, payment-journal, and security code plus their tests before
+  changing behavior; the hard rules below are non-negotiable.
 - Use GitHub issues for bugs and ideas; report security problems privately per
   [`SECURITY.md`](SECURITY.md). Do not paste session files, tokens, cookies,
   SMS/TOTP/PIN codes, phone numbers, or real card/account data.
@@ -58,8 +58,8 @@ must never call the real bank API or execute a real payment.
 
 ## Pull requests
 
-- Keep changes focused; update `README.md` / `design guidelines` when
-  behavior or protocol facts change.
+- Keep changes focused; update code comments, README, and tests when behavior or
+  protocol facts change.
 - Add or update tests for pure logic and protocol fixtures (scrub all personal
   data from captures).
 - Describe verification performed (`:core:test`, `:cli:test`,

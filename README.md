@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="" width="96" alt="debank logo" />
-</p>
-
 # debank
 
 Unofficial, lightweight Android client for T-Bank (Т-Банк) for personal use.
@@ -40,14 +36,10 @@ Native Kotlin + Jetpack Compose, no ads, no analytics, no telemetry, no bloat.
 MVP is implemented: cards/balance, operations, PDF receipts, transfer by phone, and
 GOST QR payments. Phase 4 release hardening and the UI/UX design pass (D1–D3) are
 implemented and covered by unit/build verification. The final manual device
-checklist (D4) remains pending. See [`README.md`](README.md) for the
-protocol notes, risk model, roadmap, and runbooks.
+checklist (D4) remains pending.
 
-## Docs
+## Project files
 
-- [`README.md`](README.md) — technical document: protocol, architecture, roadmap, testing, runbooks
-- [`design guidelines`](design guidelines) — UI/UX standards, customization, motion, icon
-- [`README.md`](README.md) — performance plan and measurements
 - [`SECURITY.md`](SECURITY.md) — vulnerability reporting and secret-handling rules
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — build/test rules and contribution guidelines
 - [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) — reference projects and dependency licenses

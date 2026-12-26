@@ -30,7 +30,7 @@ Screen-*.png
 
 # Internal local-only notes/instructions (keep locally, never publish)
 .sessions/
-
+docs/
 AGENTS.md
 
 # OS

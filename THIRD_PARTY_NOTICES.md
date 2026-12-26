@@ -48,7 +48,7 @@ private keys.
 ## Runtime and build dependencies
 
 Dependencies are listed in [`gradle/libs.versions.toml`](gradle/libs.versions.toml)
-and audited in [`README.md`](README.md). They include AndroidX /
+and in the module build files. They include AndroidX /
 Jetpack Compose / Room / DataStore / Lifecycle / Biometric / CameraX (Apache-2.0),
 OkHttp (Apache-2.0), kotlinx.serialization and kotlinx.coroutines (Apache-2.0),
 ZXing core (Apache-2.0), and test-only JUnit (EPL-1.0), Truth (Apache-2.0), and
